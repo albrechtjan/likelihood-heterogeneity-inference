@@ -1,4 +1,7 @@
 .idea/
 data/
 results/
+data_cluster/
+results_cluster/
 src/tools/__pycache__/
+*.pyc

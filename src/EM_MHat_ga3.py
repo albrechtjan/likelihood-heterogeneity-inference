@@ -87,7 +87,7 @@ def my_parser():
 
     msg = ("Shift of regularization function. Default: 1.0")
     parser.add_argument("-reg_shift", "--reg_shift", help=msg,
-                        default=1.0, type=float)
+                        default=5.0, type=float)
 
     msg = ("Factor of regularization function. Default: 1.0")
     parser.add_argument("-reg_fac", "--reg_fac", help=msg,
@@ -219,7 +219,7 @@ def main(args):
                             exclude_paths=["root['jitit]"])
                    ) == 0:
                 print("Results have already been calculated.")
-                sys.exit()
+                return 0
 
     # create data
     # stepsize at least 0.0001 or 100 times smaller than dt.

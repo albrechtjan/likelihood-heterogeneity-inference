@@ -47,7 +47,7 @@ class MetadataSampling:
         )
     def equal_data(self, other, exclude_ntraj=False):
         if exclude_ntraj is True:
-            ex_paths = "root['n_samples']"
+            ex_paths = "root['ntraj']"
             check_ntraj = True
         else:
             ex_paths = ""
@@ -55,7 +55,6 @@ class MetadataSampling:
         check_ds = (
                     len(DeepDiff(self.ds_mdd, other.ds_mdd,
                                  exclude_paths=ex_paths)) == 0)
-        print(check_ds)
         return (check_ds and
                 check_ntraj)
 
@@ -209,6 +208,10 @@ def Estep_IS_gamma4(N, samples, weights, hm):
 def max_gamma(N, ExpVals, ExpValsLog):
     """MLE of Gamma distribution. This needs the empirical expectations of
     the random variable itself and of its log.
+
+    Arguments:
+        N: int. length of arrays.
+        ExpVals: Exoec
     """
     al_offset = (np.sum(ExpValsLog) / N) - np.log(np.sum(ExpVals) / N)
     if not al_offset < 0:
@@ -360,7 +363,6 @@ def search_samples(sampledir, metadata, verb=False):
             print(metadata)
         return None
     elif lff == 1:
-        print(metadata)
         return found_files[0]
     else:
         print("found more than one matching file:\n" +

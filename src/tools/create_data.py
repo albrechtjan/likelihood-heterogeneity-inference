@@ -83,7 +83,7 @@ def FrPolyM_IT_core(xs, dts, rands, gam, D, kap):
         if xmod == 0:
             xmodkap = 0
         else:
-            xmodkap = xmod**kap
+            xmodkap = xmod**(kap-1)
         xs[i+1, :] = xs[i, :] * (1 - xmodkap * gam * dt) + \
             np.sqrt(2 * D * dt) * rands[i, :]
     return xs
@@ -137,7 +137,7 @@ def ChOUPM_IT(stream, gam, om, D, ts, x0=None):
 
 
 @njit
-def ChMHatFM_IT_core(xs, dts, rands, gam, om, vr, D):
+def ChMHatM_IT_core(xs, dts, rands, gam, om, vr, D):
     """
     """
     # create matrix
@@ -152,7 +152,7 @@ def ChMHatFM_IT_core(xs, dts, rands, gam, om, vr, D):
     return xs
 
 
-def ChMHatFM_IT(stream, gam, om, vr, D, ts, x0=None):
+def ChMHatM_IT(stream, gam, om, vr, D, ts, x0=None):
     """
     """
     # setup arrays
@@ -163,7 +163,7 @@ def ChMHatFM_IT(stream, gam, om, vr, D, ts, x0=None):
     xs[0] = x0
     # create randomness
     rands = stream.normal(size=np.shape(xs))
-    xs = ChMHatFM_IT_core(xs, dts, rands, gam, om, vr, D)
+    xs = ChMHatM_IT_core(xs, dts, rands, gam, om, vr, D)
     return xs
 
 
@@ -473,7 +473,7 @@ def FrPoly_get_equi_v_all(stream, gam, D, dim, kap, maxt=100, Nt=int(1e6)):
     return vs
 
 
-def ChMHatF_int_num(stream, gam, om, vr, D, ts, x0=None,
+def ChMHat_int_num(stream, gam, om, vr, D, ts, x0=None,
                     v0=None, intm_steps=10):
     """Simulates the integrated process of the chiral Mexican hat model
     numerically using a stepwise scheme. This integrated process corresponds
@@ -510,32 +510,32 @@ def ChMHatF_int_num(stream, gam, om, vr, D, ts, x0=None,
     # draw initial velocity from equilibrium if it isn't given
     # equilibrium distribution is the same as for non-chiral model
     if v0 is None:
-        v0 = ChMHatF_get_equi_v(stream, gam, om, vr, D)
+        v0 = ChMHat_get_equi_v(stream, gam, om, vr, D)
     # draw velocities at the given intermediate points in time
-    vs_intm = ChMHatFM_IT(stream, gam, om, vr, D, ts_intm, v0)
+    vs_intm = ChMHatM_IT(stream, gam, om, vr, D, ts_intm, v0)
     # calculate the positions by integrating the velocities
     xs = int_num_coreND(dts, xs, vs_intm, intm_steps)
     return xs
 
 
-def ChMHatF_get_equi_v(stream, gam, om, vr, D, maxt=100, Nt=int(1e6)):
+def ChMHat_get_equi_v(stream, gam, om, vr, D, maxt=100, Nt=int(1e6)):
     """TODO: find out proper values for how long and with which step width this
     needs to run.
     """
     maxt = 20 * 1 / gam
     Nt = int(maxt / 0.0001)
-    vs = ChMHatF_get_equi_v_all(stream, gam, om, vr, D, maxt, Nt)
+    vs = ChMHat_get_equi_v_all(stream, gam, om, vr, D, maxt, Nt)
     return vs[-1]
 
 
-def ChMHatF_get_equi_v_all(stream, gam, om, vr, D, maxt=100, Nt=int(1e6)):
+def ChMHat_get_equi_v_all(stream, gam, om, vr, D, maxt=100, Nt=int(1e6)):
     """TODO: find out proper values for how long and with which step width this
     needs to run.
     """
     dim = 2
     v0 = np.zeros(dim)
     ts = np.linspace(0, maxt, Nt)
-    vs = ChMHatFM_IT(stream, gam, om, vr, D, ts, x0=v0)
+    vs = ChMHatM_IT(stream, gam, om, vr, D, ts, x0=v0)
     return vs
 
 
@@ -810,7 +810,7 @@ def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts, ds_name
     return ds
 
 
-def equilength_intChMHatF_data_core(P_dis_names, P_dis_params, ntraj,
+def equilength_intChMHat_data_core(P_dis_names, P_dis_params, ntraj,
                                     ts, ds_name, created_by, ss, intm_steps):
     """Simulates trajectories of an integrated chiral Mexican Hat model with
     parameters chosen randomly from a given distribution.
@@ -840,7 +840,7 @@ def equilength_intChMHatF_data_core(P_dis_names, P_dis_params, ntraj,
         ss = np.random.SeedSequence()
     seeds = ss.spawn(2)
     params_stream = np.random.default_rng(seeds[0])
-    MHatF_stream = np.random.default_rng(seeds[1])
+    MHat_stream = np.random.default_rng(seeds[1])
 
     # random parameters
     gams = np.abs(getattr(params_stream, P_dis_names[0])(**P_dis_params[0],
@@ -861,7 +861,7 @@ def equilength_intChMHatF_data_core(P_dis_names, P_dis_params, ntraj,
         vr = vrs[i]
         D = Ds[i]
         # create individual trajectories
-        xs = ChMHatF_int_num(MHatF_stream, gam, om, vr, D, ts,
+        xs = ChMHat_int_num(MHat_stream, gam, om, vr, D, ts,
                              intm_steps=intm_steps)
         traj_list.append(dh.Trajectory(ts, xs,
                                        {'gam': gam, 'om': om,
@@ -914,7 +914,7 @@ def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
         ss = np.random.SeedSequence()
     seeds = ss.spawn(2)
     params_stream = np.random.default_rng(seeds[0])
-    MHatF_stream = np.random.default_rng(seeds[1])
+    MHat_stream = np.random.default_rng(seeds[1])
 
     # random parameters
     gams = np.abs(getattr(params_stream, P_dis_names[0])(**P_dis_params[0],
@@ -935,7 +935,7 @@ def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
         k = ks[i]
         D = Ds[i]
         # create individual trajectories
-        xs = MHatHO_int_num(MHatF_stream, gam, vr, k, D, ts,
+        xs = MHatHO_int_num(MHat_stream, gam, vr, k, D, ts,
                              intm_steps=intm_steps)
         traj_list.append(dh.Trajectory(ts, xs,
                                        {'gam': gam, 'vr': vr,
@@ -1118,7 +1118,7 @@ def equitime_equilength_intChOUP_data(P_dis_names, P_dis_params, ntraj=10,
     return ds
 
 
-def equitime_equilength_intChMHatF_data(P_dis_names, P_dis_params, ntraj=10,
+def equitime_equilength_intChMHat_data(P_dis_names, P_dis_params, ntraj=10,
                                         ntimes=10, dt=1, ss=None,
                                         intm_steps=10):
     """Simulates trajectories of an integrated chiral mexican Hat model after
@@ -1154,10 +1154,10 @@ def equitime_equilength_intChMHatF_data(P_dis_names, P_dis_params, ntraj=10,
     """
     # points in time
     ts = np.arange(ntimes) * dt
-    ds_name = 'eeChMHatFNt{}dt{}'.format(ntimes, dt)
-    created_by = 'equitime_equilength_intChMHatF_data'
+    ds_name = 'eeChMHatNt{}dt{}'.format(ntimes, dt)
+    created_by = 'equitime_equilength_intChMHat_data'
     # seeding
-    ds = equilength_intChMHatF_data_core(P_dis_names, P_dis_params, ntraj,
+    ds = equilength_intChMHat_data_core(P_dis_names, P_dis_params, ntraj,
                                          ts, ds_name, created_by, ss,
                                          intm_steps)
 
@@ -1199,7 +1199,7 @@ def equitime_equilength_intMHatHO_data(P_dis_names, P_dis_params, ntraj=10,
     """
     # points in time
     ts = np.arange(ntimes) * dt
-    ds_name = 'eeChMHatFNt{}dt{}'.format(ntimes, dt)
+    ds_name = 'eeChMHatNt{}dt{}'.format(ntimes, dt)
     created_by = 'equitime_equilength_intMHatHO_data'
     # seeding
     ds = equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,

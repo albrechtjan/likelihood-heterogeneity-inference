@@ -194,7 +194,7 @@ def main(args):
     ss_EM = ss_children[1]
 
     # set up file paths
-    script_name = 'EM_MHatF_ga3'
+    script_name = 'EM_MHat_ga3'
     datadir = os.path.join(td, 'data', script_name, str(args.type_llh))
     resultsdir = os.path.join(td, 'results', script_name, str(args.type_llh))
     sampledir = os.path.join(datadir, 'samples')
@@ -205,7 +205,7 @@ def main(args):
          seed, 2, N, nt, dt,
          alg_t, betg_t, alvr_t, betvr_t, alD_t, betD_t)
 
-    filename_base = "synthMHatFdata_ga3_{}".format(args_string)
+    filename_base = "synthMHatdata_ga3_{}".format(args_string)
     os.makedirs(datadir, exist_ok=True)
     os.makedirs(resultsdir, exist_ok=True)
     os.makedirs(sampledir, exist_ok=True)
@@ -225,8 +225,8 @@ def main(args):
     # stepsize at least 0.0001 or 100 times smaller than dt.
     intm_steps = max([100, int(dt / 0.0001)])
 
-    print("creating MHatF dataset...")
-    ds = cd.equitime_equilength_intChMHatF_data(dists, params, N, nt, dt,
+    print("creating MHat dataset...")
+    ds = cd.equitime_equilength_intChMHat_data(dists, params, N, nt, dt,
                                                 ss=ss_data,
                                                 intm_steps=intm_steps)
     print("done")
@@ -234,7 +234,7 @@ def main(args):
     # setup model
     model = mh.Model()
     if args.type_llh == 'trGau':
-        model.set_mot_model(3, llm.llh_MHat_trGau_core, 'intMHatF_trGau')
+        model.set_mot_model(3, llm.llh_MHat_trGau_core, 'intMHat_trGau')
     else:
         raise ValueError("Unknown type_llh")
 

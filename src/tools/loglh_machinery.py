@@ -275,16 +275,16 @@ def f_func_FrPoly(Vs, param):
     Vabs = np.reshape(mt.abs_v(Vs), (Ndiff, 1))
     gam, kap, D = param
 
-    return - gam * Vs * Vabs**kap
+    return - gam * Vs * Vabs**(kap -1)
 
 @njit
 def log0_FrPoly(Vabs0, param):
     """stationary distribution in two spatial dimensions."""
     gam, kap, D = param
-    a = gam / ((kap + 2) * D)
-    exponent = - a * Vabs0**(kap + 2)
-    logN = (- (2 / (kap + 2)) * np.log(a) + lgamma(2 / (kap + 2))
-         - np.log(kap + 2) + np.log(2 * np.pi))
+    a = gam / ((kap + 1) * D)
+    exponent = - a * Vabs0**(kap + 1)
+    logN = (- (2 / (kap + 1)) * np.log(a) + lgamma(2 / (kap + 1))
+         - np.log(kap + 1) + np.log(2 * np.pi))
     return exponent - logN
 
 
@@ -294,8 +294,8 @@ def logjacdet_FrPoly(Vabs, tau, param):
     gt = gam * tau
     res = np.sum(
         np.log(1
-               + (1 + 0.5 * kap) * gt * Vabs[1:]**kap
-               + 0.25 * (kap + 1) * gt**2 * Vabs[1:]**(2 * kap))
+               + (1 + 0.5 * (kap - 1)) * gt * Vabs[1:]**(kap -1)
+               + 0.25 * kap * gt**2 * Vabs[1:]**(2 * (kap - 1)))
     )
     return res
 

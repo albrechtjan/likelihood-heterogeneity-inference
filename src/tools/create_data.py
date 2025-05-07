@@ -91,7 +91,7 @@ def FrPolyM_IT_core(xs, dts, rands, gam, D, kap):
 
 def FrPolyM_IT(stream, gam, D, ts, dim=2, kap=1, x0=None):
     """Simulates a process according to the Squared model which has the SDE
-    d vec(X) = -gam |vec(X)|**kap vec(X) dt + sqrt{2D} *d vec(B(t)) .
+    d vec(X) = -gam |vec(X)|**(kap - 1) vec(X) dt + sqrt{2D} *d vec(B(t)) .
     This method uses Ito Taylor expansion to first order to simulate the
     process.
     """
@@ -739,10 +739,10 @@ def equilength_intChOUP_data_core(P_dis_names, P_dis_params, ntraj,
     return ds
 
 
-def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts, ds_name,
-                                created_by, dim, ss, intm_steps):
-    """Simulates trajectories of an integrated Squared model with parameters
-    chosen randomly from a given distribution.
+def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts,
+                                   ds_name, created_by, dim, ss, intm_steps):
+    """Simulates trajectories of an integrated fractional Polynomial model
+    with parameters chosen randomly from a given distribution.
     The default random generator from the np.random API is used.
 
     Args:
@@ -755,11 +755,10 @@ def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts, ds_name
         ts:             float. Time interval for recording of coordinates.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
-        kap:            float. Exponent of vabs
         dim:            int. Number of spatial dimensions.
         ss:             Seed Sequence for random number generator.
                         If None, new seed sequence is generated.
-        intm_steps
+        intm_steps      int.
 
     Returns:
         ds:          dataset object from data_handler. The dataset containing
@@ -1040,12 +1039,12 @@ def equitime_equilength_intFrPoly_data(P_dis_names, P_dis_params, ntraj=10,
     time intervals with gamma parameters and diffusion constants chosen
     randomly from a given distribution.
     Squared model:
-    dot{vec{v}} = -gamma v \vec{v}**kappa + sqrt{2D}vec{xi}
+    dot{vec{v}} = -gamma v \vec{v}**(kappa - 1) + sqrt{2D}vec{xi}
     The default random generator from the np.random API is used.
     The parameters are in this order:
-        gamma
-        kappa
-        D
+        * gamma
+        * kappa
+        * D
 
     Args:
         P_dis_names:    list of str. Name of distributions from which gamma,

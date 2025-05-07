@@ -1,6 +1,5 @@
 """Maximum likelihood estimates of the parameters from single trajectory
-for OUP model.
-The resulting plots are in the paper.
+for fractional Polynomial model.
 """
 
 
@@ -79,8 +78,9 @@ def create_data(dists, params, N, dt, nt, ss):
     """Create trajectories from model. Dimension is fixed to 2.
     """
     print("creating FrPoly dataset...")
+    dim = 2
     ds = cd.equitime_equilength_intFrPoly_data(dists, params, N, nt, dt,
-                                               dim=2, ss=ss)
+                                               dim=dim, ss=ss)
 
     return ds
 
@@ -155,7 +155,7 @@ def calc_MLEs(args):
                     # shorten trajectory and find MLE
                     straj = traj.get_shortened_traj(nt)
                     # Set bounds to ensure positivity for gam, kap, D
-                    bnds = ((1e-4, None), (-1 + 1e-4, None), (1e-4, None))
+                    bnds = ((1e-4, None), (1e-4, None), (1e-4, None))
                     param_start = paramt + 0.1 * np.ones(mm.nparam)
                     res = optimize.minimize(lambda x: - mm.llh(straj, x),
                                             param_start,
@@ -242,7 +242,7 @@ def plot_MLEs(args, MLEs):
         axes[i].set_ylabel(tex)
         axes[i].set_ylim([0, 5.5])
         if i == 1:
-            axes[i].set_ylim([-1.2, 4.3])
+            axes[i].set_ylim([-0.2, 4.3])
         axes[i].axhline(paramt[i], linestyle='--', color='grey', zorder=100)
         axes[i].set_xlabel('$\log_{{10}}\\tau$')
 

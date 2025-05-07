@@ -15,28 +15,6 @@ from dataclasses import dataclass
 import argparse
 import ctypes
 
-def mle_gamma(xs):
-    """Calculates the maximum likelihood estimate from data drawn from
-    a gamma distribution with the parametrization.
-        p(x) = (1 / Gamma[al]) exp( - x * bet) x**(al - 1)  * bet**al
-
-    Arguments:
-        xs: list of float. Data
-
-    Returns:
-        al_est: float. MLE for alpha parameter.
-        bet_est: float. MLE for beta parameter.
-    """
-    print(xs)
-    n = len(xs)
-    al_offset = (np.sum(np.log(xs)) / n) - np.log(np.sum(xs) / n)
-    al_est = optimize.newton(
-        lambda a: special.digamma(a) - np.log(a) - al_offset, 1.1)
-    bet_est = al_est / (np.sum(xs) / n)
-
-    return al_est, bet_est
-
-
 def kldiv_gamma(albet1, albet2):
     """KL divergence of two Gamma distributions with parameters albet1 and
     albet2 respectively. KL( Gamma(albet1), Gamma(albet2) ).

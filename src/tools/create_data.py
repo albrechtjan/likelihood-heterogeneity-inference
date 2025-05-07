@@ -790,7 +790,7 @@ def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts,
         # create individual trajectories
         xs = FrPoly_int_num(proc_stream, gam, D, ts, dim=dim, kap=kap,
                          intm_steps=intm_steps)
-        traj_list.append(dh.Trajectory(ts, xs, {'D': D, 'gamma': gam, 'kappa': kap}))
+        traj_list.append(dh.Trajectory(ts, xs, {'D': D, 'gam': gam, 'kap': kap}))
     print('')
     # include metadata
     metadata_dict = dict(

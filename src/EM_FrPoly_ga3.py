@@ -1,8 +1,8 @@
 """Using Fractional Polynomial as a model.
 
- dv = - gam v |v|^kap + \\sqrt(2 D) xi
+ dv = - gam v |v|^(kap-1) + \\sqrt(2 D) xi
 
-February 2024
+May 2025
 Jan Albrecht
 jan.albrecht@uni-potsdam.de
 """
@@ -85,9 +85,9 @@ def my_parser():
     parser.add_argument("-reg_exp", "--reg_exp", help=msg,
                         default=1.5, type=float)
 
-    msg = ("Shift of regularization function. Default: 1.0")
+    msg = ("Shift of regularization function. Default: 5.0")
     parser.add_argument("-reg_shift", "--reg_shift", help=msg,
-                        default=1.0, type=float)
+                        default=5.0, type=float)
 
     msg = ("Factor of regularization function. Default: 1.0")
     parser.add_argument("-reg_fac", "--reg_fac", help=msg,

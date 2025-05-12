@@ -147,3 +147,22 @@ def gamma4(x, y, z, a, param):
 def gamma4_log(x, y, z, a, param):
     return (gamma_log(x, param[0:2]) + gamma_log(y, param[2:4])
             + gamma_log(z, param[4:6]) + gamma_log(a, param[6:8]))
+
+def m2logn_log(x, y, param):
+    xy = np.array([x, y])
+    print(xy)
+    mu = param[0:2]
+    Sig = np.array([[param[2], param[4]],
+                    [param[4], param[3]]])
+    # exponential
+    Sig_inv = np.linalg.inv(Sig)
+    vec = (np.log(xy).T - mu).T
+    print(vec)
+    exp = -0.5 * np.sum(vec * np.dot(Sig_inv, vec), axis = 0)
+    # factor
+    sign, logdet = np.linalg.slogdet(Sig)
+    fac = - np.log(2 * np.pi) - 0.5 * logdet - np.sum(np.log(xy), axis=0)
+    return fac + exp
+
+def m2logn(x, y, param):
+    return np.exp(m2logn_log(x, y, param))

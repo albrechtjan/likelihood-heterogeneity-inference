@@ -161,16 +161,20 @@ def inv_reg_func(x, reg_exp, reg_shift, reg_fac):
 ###############################################################################
 # E and M steps for various distibutions ######################################
 def Estep_IS_gamma_n(n, N, samples, weights, hm):
-    """E step with importance sampling for the product of two gamma
+    """E step with importance sampling for the product of n gamma
     distributions.
     ns is the number of samples.
 
     Arguments:
         n:          int. Number of parameters
         N:          int. Number of trajectories
-        samples:    N x ns x 3 array of float.
+        samples:    N x ns x n array of float.
         weights:
         hm:         HeterogeneityModel instance. heterogeneity model
+
+    Returns:
+        ExpVals:    n x N array of float. Weighted expectation of x.
+        ExpValsLog: n x N array of float. Weighted expectation of log x.
     """
     # setup arrays
     ExpVals = np.zeros((n, N))
@@ -185,7 +189,7 @@ def Estep_IS_gamma_n(n, N, samples, weights, hm):
     for i in range(N):
         traj_samples = samples[i]
         traj_weights = weights[i]
-        # calculate approximate expectation values using samples.
+        # calculate approximate expectation values for each para using samples.
         for j in range(n):
             ExpVals[j, i] = (
                 ms.EV_samples(traj_samples[:, j],
@@ -204,6 +208,44 @@ def Estep_IS_gamma3(N, samples, weights, hm):
 
 def Estep_IS_gamma4(N, samples, weights, hm):
     return Estep_IS_gamma_n(4, N, samples, weights, hm)
+
+def Estep_IS_mnlogn(n, N, samples, weights, hm):
+    """E step with importance sampling for multivariate lognormal distribution
+    of n parameters.
+        ns is the number of samples.
+
+        Arguments:
+            n:          int. Number of parameters
+            N:          int. Number of trajectories
+            samples:    N x ns x n array of float.
+            weights:
+            hm:         HeterogeneityModel instance. heterogeneity model
+        """
+    ExpValsLog = np.zeros((n, N))
+    ExpValsLog2 = np.zeros((n, n, N))
+    if not hm.name == 'm{}logn'.format(n):
+        raise ValueError(
+            "Trying to run a Estep function built for 'm{}logn' on " +
+            "distribution {}".format(n, hm.name))
+
+    # iterate over number of trajectories
+    for i in range(N):
+        traj_samples = samples[i]
+        traj_weights = weights[i]
+        # calculate approximate expectation values using samples.
+        for j in range(n):
+            ExpValsLog[j, i] = (
+                ms.EV_samples(traj_samples[:, j],
+                              lambda x: np.log(x), traj_weights))
+            for k in range(n):
+                ExpValsLog2[j, k, i] = (
+                    ms.EV_samples(np.log(traj_samples[:, j]) *
+                                  np.log(traj_samples[:, k]),
+                                  lambda x: x, traj_weights))
+    return ExpValsLog, ExpValsLog2
+
+def Estep_IS_m2logn(N, samples, weights, hm):
+    return Estep_IS_mnlogn(2, N, samples, weights, hm)
 
 def max_gamma(N, ExpVals, ExpValsLog):
     """MLE of Gamma distribution. This needs the empirical expectations of
@@ -228,11 +270,11 @@ def max_gamma(N, ExpVals, ExpValsLog):
 
 
 def Mstep_gamma_n(n, ExpVals, ExpValsLog):
-    """M step for triple gamma heterogeneity model
+    """M step for n gamma heterogeneity model.
 
     Arguments:
-        ExpVals: 3 x N array of floats. Expectation values of x
-        ExpValsLog: 3 x N array of flaots. Expectation values of log(x)
+        ExpVals: n x N array of floats. Expectation values of x
+        ExpValsLog: n x N array of flaots. Expectation values of log(x)
 
     Return:
         theta_new: 6 array of float. The new heterogeneity parameter estimates.
@@ -253,6 +295,34 @@ def Mstep_gamma3(ExpVals, ExpValsLog):
 
 def Mstep_gamma4(ExpVals, ExpValsLog):
     return Mstep_gamma_n(4, ExpVals, ExpValsLog)
+
+def Mstep_mnlogn(n, ExpValsLog, ExpValsLog2):
+    """M step for n gamma heterogeneity model.
+
+    Arguments:
+        ExpValsLog: n x N array of flaots. Expectation values of log(x)
+        ExpValsLog2: n x n x N array of floats. Expectation values of x
+
+    Return:
+        theta_new: 6 array of float. The new heterogeneity parameter estimates.
+    """
+    ind = np.logical_not(np.any(np.isnan(ExpValsLog2), axis=(0, 1)))
+    Neff = np.sum(ind)
+    mu = np.sum(ExpValsLog[:, ind], axis = -1) / Neff
+    Sig = np.zeros((n,n))
+    for i in range(n):
+        for j in range(n):
+            Sig[i,j] = np.sum(ExpValsLog2[i,j, ind]
+                              - ExpValsLog[i,ind] * mu[j]
+                              - mu[i] * ExpValsLog[j, ind]
+                              + mu[i] * mu[j], axis = -1) / Neff
+    theta_new = [*mu]
+    for i in range(n):
+        theta_new.extend(np.diag(Sig, k=i))
+    return np.array(theta_new)
+
+def Mstep_m2logn(ExpValsLog, ExpValsLog2):
+    return Mstep_mnlogn(2, ExpValsLog, ExpValsLog2)
 
 ###############################################################################
 # Hessians for various distributions ##########################################
@@ -378,6 +448,8 @@ def create_samples(ss, ds, model, get_x0_dxini, metadata, jitit=False):
     Arguments:
 
     Returns:
+        samples: ntraj x ns x n array of float. Samples drawn ~ regularized
+                    likelihood.
 
     """
     print(" > Creating samples from parameter space according to likelihood.")

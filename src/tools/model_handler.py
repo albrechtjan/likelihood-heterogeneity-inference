@@ -143,9 +143,18 @@ class Model:
             nparam = 4
             nhparam = 8
             self.hm = HeterogeneityModel(nparam, nhparam, pdf.gamma4, name)
-            self.hm.logf = pdf.gamma3_log
+            self.hm.logf = pdf.gamma4_log
             self.hm.domain_limits = np.array([[0, np.inf], [0, np.inf],
                                               [0, np.inf], [0, np.inf]])
+            self.nparam = nparam
+            self.nhparam = nhparam
+
+        elif name == 'm2logn':
+            nparam = 2
+            nhparam = 5
+            self.hm = HeterogeneityModel(nparam, nhparam, pdf.m2logn, name)
+            self.hm.logf = pdf.m2logn_log
+            self.hm.domain_limits = np.array([[0, np.inf], [0, np.inf]])
             self.nparam = nparam
             self.nhparam = nhparam
 

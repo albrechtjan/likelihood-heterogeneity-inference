@@ -605,7 +605,7 @@ def MHatHO_get_equi_v_all(stream, gam, vr, k, D, maxt=100, Nt=int(1e6)):
 # core functions for highlevel functions ######################################
 
 
-def equilength_intOUP_data_core(D_dis_names, D_dis_params, ntraj, ntimes,
+def equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj, ntimes,
                                 ts, dim, ds_name, created_by, ss):
     """Simulates trajectories of an integrated OUP with gamma parameters and
     diffusion constants chosen randomly from a given distribution.
@@ -613,11 +613,11 @@ def equilength_intOUP_data_core(D_dis_names, D_dis_params, ntraj, ntimes,
     The exact analytical solution for the integrate OUP is used.
 
     Args:
-        D_dis_names:    list of str. Name of distributions from which gamma and
+        P_dis_names:    list of str. Name of distributions from which gamma and
                         D parameter are drawn. For list see:
                         https://numpy.org/doc/stable/reference/random/
                             generator.html#distributions
-        D_dis_params:    dict. Paramters for the above distributions.
+        P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
         ntimes:         .
         ts:             float. Time interval for recording of coordinates.
@@ -635,14 +635,21 @@ def equilength_intOUP_data_core(D_dis_names, D_dis_params, ntraj, ntimes,
     if ss is None:
         ss = np.random.SeedSequence()
     seeds = ss.spawn(2)
-    Ds_stream = np.random.default_rng(seeds[0])
+    params_stream = np.random.default_rng(seeds[0])
     OUP_stream = np.random.default_rng(seeds[1])
 
     # random diffusion data
-    gammas = np.abs(getattr(Ds_stream, D_dis_names[0])(**D_dis_params[0],
+    if P_dis_names[0] == 'multi_lognormal':
+        dist_name = 'multivariate_normal'
+        loggamsDs = getattr(params_stream, dist_name)(**P_dis_params[0],
+                                                           size=ntraj)
+        gammas = np.exp(loggamsDs[:,0])
+        Ds = np.exp(loggamsDs[:,1])
+    else:
+        gammas = np.abs(getattr(params_stream, P_dis_names[0])(**P_dis_params[0],
+                                                           size=ntraj))
+        Ds = np.abs(getattr(params_stream, P_dis_names[1])(**P_dis_params[1],
                                                        size=ntraj))
-    Ds = np.abs(getattr(Ds_stream, D_dis_names[1])(**D_dis_params[1],
-                                                   size=ntraj))
 
     # create trajectories
     traj_list = []
@@ -653,15 +660,15 @@ def equilength_intOUP_data_core(D_dis_names, D_dis_params, ntraj, ntimes,
         # create individual trajectories
         for d in range(dim):
             xs[:, d] = OUP_int(OUP_stream, gamma, D, ts)
-        traj_list.append(dh.Trajectory(ts, xs, {'gamma': gamma, 'D': D}))
+        traj_list.append(dh.Trajectory(ts, xs, {'gam': gamma, 'D': D}))
 
     # include metadata
     metadata_dict = dict(
         data_type='synthetic',
         created_by=created_by,
         SeedSequence=ss.state,
-        D_dis_names=D_dis_names,
-        D_dis_params=D_dis_params,
+        P_dis_names=P_dis_names,
+        P_dis_params=P_dis_params,
         dim=dim,
         ntraj=ntraj,
         ts=ts,
@@ -960,7 +967,7 @@ def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
 
 ###############################################################################
 # high level functions creating data sets #####################################
-def equitime_equilength_intOUP_data(D_dis_names, D_dis_params, ntraj=10,
+def equitime_equilength_intOUP_data(P_dis_names, P_dis_params, ntraj=10,
                                     ntimes=10, dt=1, dim=1, ss=None,
                                     intm_steps=0):
     """Simulates trajectories of an integrated OUP after equdistant time
@@ -970,11 +977,11 @@ def equitime_equilength_intOUP_data(D_dis_names, D_dis_params, ntraj=10,
     The default random generator from the np.random API is used.
 
     Args:
-        D_dis_names:    list of str. Name of distributions from which gamma and
+        P_dis_names:    list of str. Name of distributions from which gamma and
                         D parameter are drawn. For list see:
                         https://numpy.org/doc/stable/reference/random/
                             generator.html#distributions
-        D_dis_params:    dict. Paramters for the above distributions.
+        P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
         ntimes:         int. Number of times for which to record coordinates.
         dt:             float. Time interval for recording of coordinates.
@@ -992,13 +999,13 @@ def equitime_equilength_intOUP_data(D_dis_names, D_dis_params, ntraj=10,
     ds_name = 'eeOUPdNt{}dt{}'.format(ntimes, dt)
     created_by = 'equitime_equilength_OUP_data'
     # seeding
-    ds = equilength_intOUP_data_core(D_dis_names, D_dis_params, ntraj,
+    ds = equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj,
                                      ntimes, ts, dim, ds_name, created_by, ss)
 
     return ds
 
 
-def equilength_intOUP_data(ts, D_dis_names, D_dis_params, ntraj=10,
+def equilength_intOUP_data(ts, P_dis_names, P_dis_params, ntraj=10,
                            ntimes=10, dim=1, ss=None):
     """Simulates trajectories of an integrated OUP at given points in time
     with gamma parameters and diffusion constants chosen randomly
@@ -1007,11 +1014,11 @@ def equilength_intOUP_data(ts, D_dis_names, D_dis_params, ntraj=10,
 
     Args:
         ts:             float. Points in time at which data is recorded.
-        D_dis_names:    list of str. Name of distributions from which gamma and
+        P_dis_names:    list of str. Name of distributions from which gamma and
                         D parameter are drawn. For list see:
                         https://numpy.org/doc/stable/reference/random/
                             generator.html#distributions
-        D_dis_params:    dict. Paramters for the above distributions.
+        P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
         ntimes:         int. Number of times for which to record coordinates.
         dim:            int. Number of spatial dimensions.
@@ -1026,7 +1033,7 @@ def equilength_intOUP_data(ts, D_dis_names, D_dis_params, ntraj=10,
     ds_name = 'eOUPdNt{}T{}'.format(ntimes, ts[-1] - ts[0])
     created_by = 'equilength_intOUP_data'
     # seeding
-    ds = equilength_intOUP_data_core(D_dis_names, D_dis_params, ntraj,
+    ds = equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj,
                                      ntimes, ts, dim, ds_name, created_by, ss)
 
     return ds

@@ -264,7 +264,6 @@ def llh_OUP_trGau_core(dr, dt, param):
     return res
 
 
-
 ## frac poly ##################################################################
 @njit
 def f_func_FrPoly(Vs, param):

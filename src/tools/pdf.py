@@ -150,14 +150,12 @@ def gamma4_log(x, y, z, a, param):
 
 def m2logn_log(x, y, param):
     xy = np.array([x, y])
-    print(xy)
     mu = param[0:2]
     Sig = np.array([[param[2], param[4]],
                     [param[4], param[3]]])
     # exponential
     Sig_inv = np.linalg.inv(Sig)
     vec = (np.log(xy).T - mu).T
-    print(vec)
     exp = -0.5 * np.sum(vec * np.dot(Sig_inv, vec), axis = 0)
     # factor
     sign, logdet = np.linalg.slogdet(Sig)

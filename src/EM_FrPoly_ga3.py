@@ -218,7 +218,7 @@ def main(args):
                             exclude_paths=["root['jitit]"])
                    ) == 0:
                 print("Results have already been calculated.")
-                sys.exit()
+                return 0
 
     # create data
     # stepsize at least 0.0001 or 100 times smaller than dt.

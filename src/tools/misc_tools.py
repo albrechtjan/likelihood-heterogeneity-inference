@@ -29,6 +29,49 @@ def kldiv_gamma(albet1, albet2):
            - (a1 / b1) * (b1 - b2))
     return res
 
+def kldiv_logn(n, theta1, theta2):
+    """KL divergence of two multivariate lognormal distributions.
+    KL(logn(theta1), logn(theta2))
+    theta has the form :
+    [*mu, *first diagonal, *second diagonal, ...]
+    Arguments:
+        n:      int. dimension of argument of lognormal distribution.
+        theta1:
+        theta2:
+    Returns:
+        res:  float. KL Divergence
+    """
+    assert len(theta1) == len(theta2)
+    assert len(theta1) == n * (n + 3) // 2
+    # reconstruct mu and Sig from theta
+    mu1 = theta1[:n]
+    mu2 = theta2[:n]
+    Sig1 = np.zeros((n,n))
+    Sig2 = np.zeros((n,n))
+    i = n
+    for k in range(n):
+        j = i + n-k
+        Sig1 += np.diag(theta1[i:j], k = k)
+        Sig2 += np.diag(theta2[i:j], k = k)
+        if k != 0:
+            Sig1 += np.diag(theta1[i:j], k = -k)
+            Sig2 += np.diag(theta2[i:j], k = -k)
+
+    # det term
+    logdet1 = np.linalg.slogdet(Sig1)[1]
+    logdet2 = np.linalg.slogdet(Sig2)[1]
+    detterm = - 0.5 * (logdet1 - logdet2)
+
+    # n term
+    nterm = - 0.5 * n
+
+    # matrix term
+    Sig2inv = np.linalg.inv(Sig2)
+    matrixterm = 0.5 * (np.sum(np.diag(np.dot(Sig2inv, Sig1))) +
+                        get_me(mu1 - mu2, Sig2inv, mu1 - mu2))
+
+    res = detterm + nterm + matrixterm
+    return res
 
 def pretty_dict(mydict, indent=4, leading_ind = 0):
     """

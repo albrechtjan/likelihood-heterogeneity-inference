@@ -29,8 +29,9 @@ def plot_kldiv(xs, kl_arrs_llh, kl_arrs_2s, tex_names, xlabel):
     num_param, num_x, num_real = np.shape(kl_arrs_2s)
     assert num_param == len(tex_names)
     figsize_y = num_param * 2.3 + 0.1
-    fig, axs = plt.subplots(ncols=3, figsize=(figsize_y, 2),
-                            tight_layout=True, sharey='row')
+    fig, axs = plt.subplots(ncols=num_param, figsize=(figsize_y, 2),
+                            tight_layout=True, sharey='row', squeeze=False)
+    axs = axs[0]
 
     s = 15
     alpha = 0.7
@@ -68,6 +69,63 @@ def plot_kldiv(xs, kl_arrs_llh, kl_arrs_2s, tex_names, xlabel):
         axs[i].set_title("${}$-heterogeneity".format(tex_names[i]))
 
     return fig
+
+def plot_kldiv_single_frame(kl_arrs, tex_names, xlabel):
+    """Plot
+    xs: array of floats. Quantity on x axis. Will be plotted logarithmically.
+    kl_arrs_llh: num_para x num_x x num_real array of floats. KL divergences
+        based on likelihood approach.
+    kl_arrs_2s: num_para x num_x x num_real array of floats. KL divergences
+        based on two-step approach.
+    tex_names: list of strings. Names of parameters to plot.
+
+    """
+    num_param, num_x, num_real = np.shape(kl_arrs)
+    assert num_param == len(tex_names)
+    figsize_y = num_param * 2.3 + 0.1
+    fig, axs = plt.subplots(ncols=3, figsize=(figsize_y, 2),
+                            tight_layout=True, sharey='row')
+
+    s = 15
+    alpha = 0.7
+    # iterate over parameters and plot average
+    for i in range(len(kl_arrs)):
+
+        axs[i].set_xlabel("$\\mathrm{{log}}_{{10}}\\, {}$".format(xlabel))
+
+        if i == 0:
+            axs[i].set_ylabel("$D_{{\\mathrm{{KL}}}}" +
+                              "(\\Gamma("
+                              "\\hat{{\\boldsymbol{{\\theta}}}}"
+                              "_{{\\boldsymbol{{\\eta}}}})|"
+                              "\\Gamma(\\hat{{\\boldsymbol{{\\theta}}}}))"
+                              "$")
+
+        axs[i].set_yscale('log')
+        axs[i].set_ylim([1E-5, 10])
+        axs[i].set_title("${}$-heterogeneity".format(tex_names[i]))
+
+    return fig
+
+def plot_kldiv_single_addarrs(fig, xs, kl_arrs, label,
+                              color1='#40908e', color2='#7dba91'):
+
+    axs = fig.axes
+    num_param, num_x, num_real = np.shape(kl_arrs)
+    s = 15
+    alpha = 0.7
+    # iterate over parameters and plot average
+    for i in range(len(kl_arrs)):
+        axs[i].plot(np.log10(xs), np.mean(kl_arrs[i], axis=1),
+                    c=color1, label=label)
+
+        # iterate over nts and plot realizations
+        for j, x in enumerate(xs):
+            axs[i].scatter(np.ones(num_real) * np.log10(x),
+                           kl_arrs[i][j],
+                           c=color2, zorder=-1, s=s, marker='x',
+                           alpha=alpha)
+
 
 
 def plot_hist_pdf(xs, theta_llh, theta_2s, tex_names, para_true, theta_ft,

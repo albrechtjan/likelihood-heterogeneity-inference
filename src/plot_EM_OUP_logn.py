@@ -152,6 +152,7 @@ def plot_nt_dependence():
     base = 'nt_dep_' + args_string
     fig = pt.plot_kldiv(Ms, kl_arrs_llh[np.newaxis, :], kl_arrs_2s[np.newaxis,:],
                          tex_names, 'M^n')
+    fig.set_figwidth(2.7)
 
     pt.save_fig(fig, resultsdir, base, args_dict)
 
@@ -251,6 +252,7 @@ def plot_dt_dependence():
     base = 'dt_dep_' + args_string
     fig = pt.plot_kldiv(dts, kl_arrs_llh[np.newaxis, :], kl_arrs_2s[np.newaxis,:],
                          tex_names, '\\tau')
+    fig.set_figwidth(2.7)
 
     pt.save_fig(fig, resultsdir, base, args_dict)
 

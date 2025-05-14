@@ -9,6 +9,7 @@ import os
 import numpy as np
 import time
 import pickle
+import sys
 
 from scipy import optimize, special
 
@@ -72,6 +73,7 @@ class MetadataSampling:
         check_reg_func_params = (
                 len(DeepDiff(self.reg_func_params,
                              other.reg_func_params)) == 0)
+        # print(check_met_params, check_met_ss_state, check_mm_name, check_reg_func_params)
         return (check_met_params and
                 check_met_ss_state and
                 check_mm_name and
@@ -101,7 +103,7 @@ class MetadataSampling:
         check_ntraj = self.ntraj <= other.ntraj
         check_n_samples = (
                 self.met_params['n_samples'] <= other.met_params['n_samples'])
-
+        #print(check_data, check_sampling_settings, check_ntraj, check_n_samples)
         return (check_data and
                 check_sampling_settings and
                 check_ntraj and
@@ -556,6 +558,26 @@ def load_samples(sampledir, filename_base, metadata):
 
 ###############################################################################
 # expectation-Maximization algorithm
+def get_weights(samples, reg_func_params, model, theta):
+    ntraj, ns, nparam = np.shape(samples)
+    assert nparam == model.nparam
+    reg_exp = reg_func_params['reg_exp']
+    reg_shift = reg_func_params['reg_shift']
+    reg_fac = reg_func_params['reg_fac']
+    weights = np.zeros((ntraj, ns))
+    for i in range(ntraj):
+        traj_samples = samples[i]
+        # reweighing with test theta pdf and inverse sampling prior
+        inv_reg = inv_reg_func(traj_samples, reg_exp, reg_shift, reg_fac)
+        trajweights_nonnormalized = (inv_reg *
+                                     model.hm.f(*traj_samples.T, theta))
+        # weights need to be normalized
+        trajweights = (trajweights_nonnormalized /
+                       np.sum(trajweights_nonnormalized))
+        weights[i] = trajweights
+
+    return weights
+
 def EM_IS_core(theta_ini, samples, model, reg_func_params, epsilon):
     improvement = float('inf')
     improvements = []
@@ -563,25 +585,11 @@ def EM_IS_core(theta_ini, samples, model, reg_func_params, epsilon):
     theta_old = theta_ini
     ntraj, ns, nparam = np.shape(samples)
     assert nparam == model.nparam
-    reg_exp = reg_func_params['reg_exp']
-    reg_shift = reg_func_params['reg_shift']
-    reg_fac = reg_func_params['reg_fac']
     j = 1
     print("Start EM iterations...")
     while improvement > epsilon:
         # E step
-        ## calculate weights
-        weights = np.zeros((ntraj, ns))
-        for i in range(ntraj):
-            traj_samples = samples[i]
-            # reweighing with test theta pdf and inverse sampling prior
-            inv_reg = inv_reg_func(traj_samples, reg_exp, reg_shift, reg_fac)
-            trajweights_nonnormalized = (inv_reg *
-                                model.hm.f(*traj_samples.T, theta_old))
-            # weights need to be normalized
-            trajweights = (trajweights_nonnormalized /
-                           np.sum(trajweights_nonnormalized))
-            weights[i] = trajweights
+        weights = get_weights(samples, reg_func_params, model, theta_old)
         Exps = model.Estep_IS(ntraj, samples, weights, model.hm)
         # Mstep
         theta_new = model.hm.Mstep(*Exps)

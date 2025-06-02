@@ -37,9 +37,9 @@ def my_parser():
     parser = argparse.ArgumentParser(msg)
 
     msg = ("Seed for seed sequence. Default: " +
-           "199870257883725368881477209380744460042,")
+           "248767013210479189305031509310535398421,")
     parser.add_argument("-s", "--seed", help=msg,
-                        default=199870257883725368881477209380744460042,
+                        default=248767013210479189305031509310535398421,
                         type=int)
 
     msg = "Number of trajectories. Default: 100"

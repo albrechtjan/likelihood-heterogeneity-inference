@@ -152,6 +152,14 @@ def plot_nt_dependence():
     base = 'nt_dep_' + args_string
     fig = pt.plot_kldiv(Ms, kl_arrs_llh[np.newaxis, :], kl_arrs_2s[np.newaxis,:],
                          tex_names, 'M^n')
+    ax = fig.axes[0]
+    ax.set_ylabel("$D_{{\\mathrm{{KL}}}}" +
+                  "(\\mathrm{{LogN}}("
+                  "\\hat{{\\boldsymbol{{\\theta}}}}"
+                  "_{{\\boldsymbol{{\\eta}}}})|"
+                  "\\mathrm{{LogN}}(\\hat{{\\boldsymbol{{\\theta}}}}))"
+                  "$")
+    ax.legend()
     fig.set_figwidth(2.7)
 
     pt.save_fig(fig, resultsdir, base, args_dict)
@@ -272,4 +280,4 @@ if __name__ == '__main__':
     plt.rc('text.latex', preamble=r'\usepackage{amsmath}')
 
     plot_nt_dependence()
-    plot_dt_dependence()
+    #plot_dt_dependence()

@@ -504,7 +504,7 @@ def plot_dt_single():
 
     figs = pt.plot_hist_pdf(dts, np.array(theta_likelihood),
                          np.array(theta_twostep),
-                         tex_names, para_true[0], theta_fromtrue[0], 'M^n')
+                         tex_names, para_true[0], theta_fromtrue[0], '\\tau')
 
     args_string = \
         ("dim{}dts{}N{}T{:.2f}eps{}ns{}" +
@@ -537,7 +537,7 @@ if __name__ == '__main__':
     plt.rc('text', usetex=True)
     plt.rc('text.latex', preamble=r'\usepackage{amsmath}')
 
-    #plot_nt_dependence()
-    #plot_nt_single()
-    #plot_dt_dependence()
+    plot_nt_dependence()
+    plot_nt_single()
+    plot_dt_dependence()
     plot_dt_single()

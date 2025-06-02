@@ -38,10 +38,10 @@ def plot_kldiv(xs, kl_arrs_llh, kl_arrs_2s, tex_names, xlabel):
     # iterate over parameters and plot average
     for i in range(len(kl_arrs_llh)):
         axs[i].plot(np.log10(xs), np.mean(kl_arrs_llh[i], axis=1),
-                    c='#40908e', label="from full likelihood")
+                    c='#40908e', label="full likelihood")
         axs[i].plot(np.log10(xs), np.mean(kl_arrs_2s[i], axis=1),
                     c='#e13342', linestyle=(0, (0.7, 1.2, 2.1, 1.2)),
-                    label="from $\\{\\hat{\\boldsymbol{\\eta}}^n\\}$")
+                    label="two-step approach")
         # iterate over nts and plot realizations
         for j, x in enumerate(xs):
             axs[i].scatter(np.ones(num_real) * np.log10(x),

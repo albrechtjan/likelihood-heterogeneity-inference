@@ -12,7 +12,7 @@ from . import pdf as pdf
 
 class Model:
     """Class holding the model
-        holds an instance of  MotilityModel and an instance of
+        holds an instance of MotilityModel and an instance of
         HeterogeneityModel.
     Attributes:
 
@@ -82,16 +82,7 @@ class Model:
             raise Exception("Parameter distribution is being set to {} from {}.".format(
                     name, self.hm.f_name))
 
-        if name == 'single Gauss':
-            nparam = 1
-            nhparam = 2
-            self.hm = HeterogeneityModel(nparam, nhparam, pdf.normal, name)
-            self.hm.logf = pdf.normal_log
-            self.hm.domain_limits = np.array([0, np.inf])
-            self.nparam = nparam
-            self.nhparam = nhparam
-
-        elif name == 'single Gamma':
+        if name == 'single Gamma':
             nparam = 1
             nhparam = 2
             self.hm = HeterogeneityModel(nparam, nhparam, pdf.gamma, name)

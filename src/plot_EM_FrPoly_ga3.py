@@ -549,7 +549,7 @@ if __name__ == '__main__':
     plt.rc('text', usetex=True)
     plt.rc('text.latex', preamble=r'\usepackage{amsmath}')
 
-    #plot_nt_dependence()
-    plot_nt_single()
+    plot_nt_dependence()
+    #plot_nt_single()
     #plot_dt_dependence()
     #plot_dt_single()

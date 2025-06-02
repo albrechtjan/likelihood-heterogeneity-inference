@@ -1,7 +1,8 @@
 """Plot the results of the parameter sweep.
 Plot KL divergence as a function of number of trajectories in dataset.
 
-
+Jan Albrecht
+jan.albrecht@uni-potsdam.de
 """
 
 import sys

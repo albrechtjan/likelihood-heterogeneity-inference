@@ -9,7 +9,6 @@ import os
 import numpy as np
 import time
 import pickle
-import sys
 
 from scipy import optimize, special
 
@@ -90,8 +89,8 @@ class MetadataSampling:
 
     def is_subset_of(self, other):
         """
-        Checks if the corresponding samples will be a subset of the 'other'
-        dataset. This means, that ntraj as well as ns are smaller than of the
+        Checks if the corresponding samples is a subset of the 'other'
+        dataset. This means that ntraj as well as ns are smaller than of the
         other dataset.
         """
         if type(other) is not MetadataSampling:
@@ -170,8 +169,8 @@ def Estep_IS_gamma_n(n, N, samples, weights, hm):
     Arguments:
         n:          int. Number of parameters
         N:          int. Number of trajectories
-        samples:    N x ns x n array of float.
-        weights:
+        samples:    N x ns x n array of float. Parameter samples
+        weights:    N x ns array of float. Weights for samples.
         hm:         HeterogeneityModel instance. heterogeneity model
 
     Returns:
@@ -187,7 +186,7 @@ def Estep_IS_gamma_n(n, N, samples, weights, hm):
             "Trying to run a Estep function built for 'ga{}' on " +
             "distribution {}".format(n, hm.name))
 
-    # iterate over number of trajectories
+    # iterate over trajectories
     for i in range(N):
         traj_samples = samples[i]
         traj_weights = weights[i]
@@ -214,14 +213,18 @@ def Estep_IS_gamma4(N, samples, weights, hm):
 def Estep_IS_mnlogn(n, N, samples, weights, hm):
     """E step with importance sampling for multivariate lognormal distribution
     of n parameters.
-        ns is the number of samples.
+    ns is the number of samples.
 
-        Arguments:
-            n:          int. Number of parameters
-            N:          int. Number of trajectories
-            samples:    N x ns x n array of float.
-            weights:
-            hm:         HeterogeneityModel instance. heterogeneity model
+    Arguments:
+        n:          int. Number of parameters
+        N:          int. Number of trajectories
+        samples:    N x ns x n array of float. Parameter samples
+        weights:    N x ns array of float. Weights for samples.
+        hm:         HeterogeneityModel instance. heterogeneity model
+    Returns:
+        ExpValsLog:    n x N array of float. Weighted expectation of Log x.
+        ExpValsLog2:   n x n x N array of float. Weighted expectation of
+            (log x) (log x)^T.
         """
     ExpValsLog = np.zeros((n, N))
     ExpValsLog2 = np.zeros((n, n, N))
@@ -230,7 +233,7 @@ def Estep_IS_mnlogn(n, N, samples, weights, hm):
             "Trying to run a Estep function built for 'm{}logn' on " +
             "distribution {}".format(n, hm.name))
 
-    # iterate over number of trajectories
+    # iterate over trajectories
     for i in range(N):
         traj_samples = samples[i]
         traj_weights = weights[i]
@@ -255,7 +258,10 @@ def max_gamma(N, ExpVals, ExpValsLog):
 
     Arguments:
         N: int. length of arrays.
-        ExpVals: Exoec
+        ExpVals: N array of floats.
+        ExpValsLog: N array of floats.
+    Returns:
+        theta_new: 2 array of float. MLE for Gamma distribution.
     """
     al_offset = (np.sum(ExpValsLog) / N) - np.log(np.sum(ExpVals) / N)
     if not al_offset < 0:
@@ -275,7 +281,8 @@ def Mstep_gamma_n(n, ExpVals, ExpValsLog):
     """M step for n gamma heterogeneity model.
 
     Arguments:
-        ExpVals: n x N array of floats. Expectation values of x
+        n:          int. Number of parameters.
+        ExpVals:    n x N array of floats. Expectation values of x
         ExpValsLog: n x N array of flaots. Expectation values of log(x)
 
     Return:
@@ -302,11 +309,13 @@ def Mstep_mnlogn(n, ExpValsLog, ExpValsLog2):
     """M step for n gamma heterogeneity model.
 
     Arguments:
+        n:          int. Number of parameters.
         ExpValsLog: n x N array of flaots. Expectation values of log(x)
-        ExpValsLog2: n x n x N array of floats. Expectation values of x
+        ExpValsLog2: n x n x N array of floats. Expectation values of
+            (log(x)) (log(x))^T
 
     Return:
-        theta_new: 6 array of float. The new heterogeneity parameter estimates.
+        theta_new: (n + n * (n + 1)/2) array of float. The new heterogeneity parameter estimates.
     """
     ind = np.logical_not(np.any(np.isnan(ExpValsLog2), axis=(0, 1)))
     Neff = np.sum(ind)
@@ -416,13 +425,13 @@ def search_samples(sampledir, metadata, verb=False):
     Arguments:
         sampledir: str. Path to directory.
         metadata:   MetadataEM instance. All metadata
+        verb:      Bool. When True, additional info is printed.
 
     Returns:
         filename_base: str. Root of filename without extension.
     """
     pickle_files = [fn for fn in os.listdir(sampledir) if fn.endswith('.pkl')]
     found_files = []
-    ns_max = metadata.met_params["n_samples"]
     for j in pickle_files:
         with open(os.path.join(sampledir, j), 'rb') as f:
             loaded_metadata = pickle.load(f)
@@ -446,8 +455,14 @@ def search_samples(sampledir, metadata, verb=False):
 def create_samples(ss, ds, model, get_x0_dxini, metadata, jitit=False):
     """Creates samples of parameters following the likelihood of the model
     with trajectory data inserted.
-    # TODO: option for parallization
     Arguments:
+        ss:     SeedSequence. Seed for randomness.
+        ds:     DataSet. Trajectory data.
+        model:  Model.
+        get_x0_dxini:  func traj -> x0, dx. Initial position and step width
+                for MCMC alogrithm.
+        metadata: MetadataSampling. Data class containing al metadata.
+        jitit: Bool. When True, numba jited version is used.
 
     Returns:
         samples: ntraj x ns x n array of float. Samples drawn ~ regularized
@@ -471,7 +486,7 @@ def create_samples(ss, ds, model, get_x0_dxini, metadata, jitit=False):
         reg = reg_func(x, reg_exp, reg_shift, reg_fac)
         return core_func(dr, dt, x) + np.log(reg)
 
-    # choose jitted or non jitted sampling functions
+    # choose jitted or non-jitted sampling functions
     if jitit:
         print("\tRunning jitted MCMC")
         sam = msj
@@ -481,12 +496,14 @@ def create_samples(ss, ds, model, get_x0_dxini, metadata, jitit=False):
         sam = ms
 
     # create samples
-    ss_trajs = ss.spawn(ds.ntraj)
+    ss_trajs = ss.spawn(ds.ntraj)  # each trajectory receives own SeedSequence
+    # iterate over trajectories
     for i, traj in enumerate(ds):
         t0 = time.time()
         print("Sampling from trajectory {} of {}".format(i+1, ntraj))
         print("\t{} data points in trajectory.".format(traj.nt))
         x0, dx_ini = get_x0_dxini(traj)
+        # trajectory enters as fixed parameter for target function.
         y = np.concatenate([np.array([traj.dt]).T, traj.dr], axis=1)
         if model.nparam == 1:
             xlow = model.hm.domain_limits[0]
@@ -514,9 +531,9 @@ def save_samples(sampledir, filename_base, samples, metadata):
 
     Arguments:
         sampledir:      str. Path to directory where samples are to be stored.
-        filename_base:  str. The basic filename.
+        filename_base:  str. The root of the filename without extension.
         samples:        array of floats. The drawn samples.
-        metadata:      dict. Dictionary containing all metadata.
+        metadata:       MetadataSampling. Data class containing al metadata.
 
     """
     filepath_pkl = mt.secure_fp(os.path.join(sampledir,
@@ -537,7 +554,7 @@ def load_samples(sampledir, filename_base, metadata):
     Arguments:
         sampledir:      str. Path to directory where samples are stored.
         filename_base:  str. The root of the filename without extension.
-        metadata:      dict. Dictionary containing all metadata.
+        metadata:       MetadataSampling. Data class containing al metadata.
     """
     filepath_pkl = os.path.join(sampledir, filename_base + '.pkl')
     filepath_samples = os.path.join(sampledir, filename_base + '.npy')
@@ -559,6 +576,8 @@ def load_samples(sampledir, filename_base, metadata):
 ###############################################################################
 # expectation-Maximization algorithm
 def get_weights(samples, reg_func_params, model, theta):
+    """Calculate weights of samples for given theta.
+    """
     ntraj, ns, nparam = np.shape(samples)
     assert nparam == model.nparam
     reg_exp = reg_func_params['reg_exp']
@@ -579,6 +598,7 @@ def get_weights(samples, reg_func_params, model, theta):
     return weights
 
 def EM_IS_core(theta_ini, samples, model, reg_func_params, epsilon):
+    """Core loop of EM algorithm with importance sampling."""
     improvement = float('inf')
     improvements = []
     thetas = [theta_ini]
@@ -595,11 +615,7 @@ def EM_IS_core(theta_ini, samples, model, reg_func_params, epsilon):
         theta_new = model.hm.Mstep(*Exps)
         print("At iteration {}:\n{}".format(j, theta_new))
         # check improvement
-        improvement = np.max(np.abs(
-            theta_new -
-            theta_old
-        )
-        )
+        improvement = np.max(np.abs(theta_new - theta_old))
         improvements.append(improvement)
         thetas.append(theta_new)
         theta_old = theta_new
@@ -614,7 +630,7 @@ def EM_IS(ss, ds, model, sampledir, get_x0_dxini, theta_ini, epsilon,
     samples by reweighing (so-called importance sampling).
 
     Arguments:
-        ss:         numpy SeedSequence.
+        ss:         SeedSequence.
         ds:         instance of DataSet class.
         model:      instance of Model class.
         sampledir:  str. Path to directory where samples are stored.

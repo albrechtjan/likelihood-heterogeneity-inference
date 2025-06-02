@@ -2,12 +2,13 @@
 
  dv = - gam v |v|^(kap-1) + \\sqrt(2 D) xi
 
+with Gamma heterogeneties.
+
 May 2025
 Jan Albrecht
 jan.albrecht@uni-potsdam.de
 """
 
-import sys
 import argparse
 import pickle
 import os.path
@@ -31,15 +32,15 @@ def get_x0_dxini(traj):
 
 
 def my_parser():
-    msg = """
+    msg = """Parsing arguments from command line.
             """
 
     parser = argparse.ArgumentParser(msg)
 
     msg = ("Seed for seed sequence. Default: " +
-           "199870257883725368881477209380744460042,")
+           "248767013210479189305031509310535398421,")
     parser.add_argument("-s", "--seed", help=msg,
-                        default=199870257883725368881477209380744460042,
+                        default=248767013210479189305031509310535398421,
                         type=int)
 
     msg = "Number of trajectories. Default: 100"
@@ -51,33 +52,33 @@ def my_parser():
     msg = "Length of time steps. Default: 0.1"
     parser.add_argument("-dt", "--dt", help=msg, default=0.1, type=float)
 
-    msg = ("True alpha parameter of Gamma distribution for inverse persistence"
-           + "time of OUP. Default = 5.5")
+    msg = ("True alpha parameter of Gamma distribution for gamma parameter. "
+           + "Default = 5.5")
     parser.add_argument("-alg_true", "--alg_true", help=msg,
                         default=5.5, type=float)
 
-    msg = ("True beta parameter of Gamma distribution for inverse persistence"
-           + "time of OUP. Default: 1.5")
+    msg = ("True beta parameter of Gamma distribution for gamma parameter."
+           + "Default: 1.5")
     parser.add_argument("-betg_true", "--betg_true", help=msg,
                         default=1.5, type=float)
 
-    msg = ("True alpha parameter of shifted Gamma distribution for exponent."
-           + "time of OUP. Default = 4.0")
+    msg = ("True alpha parameter of Gamma distribution for exponent. "
+           + "Default = 4.0")
     parser.add_argument("-alkap_true", "--alkap_true", help=msg,
                         default=4.0, type=float)
 
-    msg = ("True beta parameter of shifted Gamma distribution for exponent."
-           + "time of OUP. Default: 2.5")
+    msg = ("True beta parameter of Gamma distribution for exponent. "
+           + "Default: 2.5")
     parser.add_argument("-betkap_true", "--betkap_true", help=msg,
                         default=2.5, type=float)
 
     msg = ("True alpha parameter of Gamma distribution for diffusion" +
-           "coefficient of OUP. Default = 5.5")
+           "coefficient. Default = 5.5")
     parser.add_argument("-alD_true", "--alD_true", help=msg,
                         default=5.5, type=float)
 
     msg = ("True beta parameter of Gamma distribution diffusion" +
-           "coefficient of OUP. Default: 0.5")
+           "coefficient. Default: 0.5")
     parser.add_argument("-betD_true", "--betD_true", help=msg,
                         default=0.5, type=float)
 
@@ -113,11 +114,11 @@ def my_parser():
     parser.add_argument("-nss", "--nss", help=msg,
                         default=10, type=int)
 
-    msg = "Flag for jitting. Default: False."
+    msg = "Flag for jitting. Default: True."
     parser.add_argument("-ji", "--jitit", help=msg,
                         default=1, type=int)
 
-    msg = "If true samples are saved. Default: False."
+    msg = "If true samples are saved. Default: True."
     parser.add_argument("-sm", "--sm", help=msg,
                         default=1, type=int)
 
@@ -135,7 +136,7 @@ def my_parser():
 def parse_args():
     """
     Pass the command line arguments
-    (use 'python3 EM_diff_gamma_test.py --help' for a list of available
+    (use 'python3 EM_FRPoly_ga3.py --help' for a list of available
     arguments).
     """
 
@@ -145,6 +146,7 @@ def parse_args():
 
 
 def main(args):
+    # extract and print command line arguments
     seed = args.seed
     N = args.N
     nt = args.nt

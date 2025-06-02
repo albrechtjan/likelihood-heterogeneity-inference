@@ -17,29 +17,29 @@ class Trajectory:
     """Class which holds the data for a single trajectory.
 
     Contains the recorded points in time and the corresponding coordinates.
-    Further quantities derived from this data is caluclated by the class.
+    Further quantities derived from this data are caluclated by the class.
     Input data needs to be in chronological order.
 
     Args:
         t_traj: nt array of floats. Points in time.
-        r_traj: nt x sd array of floats. Coordinates. If r is a 1D array,
-            sd==1 is assumed and the additional dimension is forced.
+        r_traj: nt x dim array of floats. Coordinates. If r is a 1D array,
+            dim==1 is assumed and the additional dimension is forced.
 
     Attributes:
         mdd:    dictionary containing metadata.
 
     Properties:
         t:      nt array of floats. Recording times
-        r:      nt x sd array of floats. Coordinates.
-        dr:  nt-1 x sd array of floats. Displacement vectors.
-        dr:     nt-1 array of floats. Absolute values of displacement vectors.
-        v:   nt-1 x sd array of floats. Average vectorial velocity between
-                data points.
-        v:      nt-1 array of floats. Absolute values of velocity between
+        r:      nt x dim array of floats. Coordinates.
+        dr:     nt-1 x dim array of floats. Displacement vectors.
+        dr_abs: nt-1 array of floats. Absolute values of displacement vectors.
+        T:      int. Duration of trajectory.
+        v:      nt-1 x dim array of floats. Average vectorial velocity between
+                data points (secant velocity).
+        v_abs:  nt-1 array of floats. Absolute values of velocity between
                 data points.
         nt:     int. Number of data points in trajectory.
-        spatial_dims: int. Number of spatial dimensions.
-        tr_wo_nan: array of floats. Data without nan data.
+        dim:    int. Number of spatial dimensions.
 
     """
 
@@ -55,7 +55,7 @@ class Trajectory:
         else:
             self._r = r_traj
         self.mdd = metadata_dict
-        self._spatial_dims = np.shape(self._r)[1]
+        self._dim = np.shape(self._r)[1]
         self._nt = len(self._t)
         self._dt = None
         self._dr = None
@@ -81,12 +81,12 @@ class Trajectory:
 
     @property
     def r(self):
-        """nt x sd array of floats. Recorded coordinates."""
+        """nt x dim array of floats. Recorded coordinates."""
         return self._r
 
     @property
     def r_zero(self):
-        """nt x sd array of floats. Coordinates shifted to start at (0,0)
+        """nt x dim array of floats. Coordinates shifted to start at (0,0)
         """
         return self._r - self._r[0]
 
@@ -109,7 +109,7 @@ class Trajectory:
 
     @property
     def dr(self):
-        """nt-1 x sd array of floats. Displacement vectors.
+        """nt-1 x dim array of floats. Displacement vectors.
         """
         if self._dr is None:
             self._dr = self.r[1:] - self.r[:-1]
@@ -117,7 +117,7 @@ class Trajectory:
 
     @property
     def v(self):
-        """nt-1 x sd array of floats. Average vectorial velocity between data
+        """nt-1 x dim array of floats. Average vectorial velocity between data
         points.
         """
         if self._v is None:
@@ -145,12 +145,12 @@ class Trajectory:
     @property
     def spatial_dims(self):
         """Int. Number of spatial dimensions. Depricated; use dim instead."""
-        return self._spatial_dims
+        return self._dim
 
     @property
     def dim(self):
         """Int. Number of spatial dimensions."""
-        return self._spatial_dims
+        return self._dim
 
     def check_equi_dt(self):
         """Returns the value of dt if all dt are equal.
@@ -171,7 +171,7 @@ class Trajectory:
 
 class DataSet:
     """Class which holds sets of trajectories.
-    Iterating over data set returns trajectories
+    Iterating over data set returns trajectories.
 
     Args:
         traj_list. List of instances of trajectory.
@@ -199,9 +199,9 @@ class DataSet:
             if not all(x == dims[0] for x in dims):
                 raise ValueError("Trajectories must have identical spatial "
                                  "dimensions.")
-            self._spatial_dims = dims[0]
+            self._dim = dims[0]
         else:
-            self._spatial_dims = 0
+            self._dim = 0
 
         # set name of dataset
         if self.mdd is None:
@@ -238,8 +238,8 @@ class DataSet:
 
     @property
     def spatial_dims(self):
-        """Depricated; use dims instead."""
-        return self._spatial_dims
+        """Depricated; use dim instead."""
+        return self._dim
 
     def num_traj_with_len(self, length):
         """Return number of trajectories in DataSet with certain length."""
@@ -252,7 +252,7 @@ class DataSet:
     @property
     def dim(self):
         """Int. Number of spatial dimensions."""
-        return self._spatial_dims
+        return self._dim
 
     @property
     def traj_list(self):
@@ -280,14 +280,14 @@ class DataSet:
         if not isinstance(traj, Trajectory):
             raise ValueError("Input must be instance of trajectory class.")
         # set spatial dims if it is the first trajectory.
-        if self.spatial_dims == 0:
-            self._spatial_dims = traj.spatial_dims
+        if self.dim == 0:
+            self._dim = traj.dim
         else:
-            if not self.spatial_dims == traj.spatial_dims:
+            if not self.dim == traj.dim:
                 raise ValueError(
                     "Dataset has spatial dimension {} but new trajectory has "
                     "spatial dimension {}".format(
-                        self.spatial_dims, traj.spatial_dims)
+                        self.dim, traj.dim)
                 )
         self._traj_list.append(traj)
         self.calculated_displacements = False

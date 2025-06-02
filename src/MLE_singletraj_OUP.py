@@ -1,6 +1,10 @@
 """Maximum likelihood estimates of the parameters from single trajectory
 for OUP model.
-The resulting plots are in the paper.
+
+    dv = - gam v |v|^(kap-1) + \\sqrt(2 D) xi
+
+Jan Albrecht
+jan.albrecht@uni-potsdam.de
 """
 
 
@@ -44,11 +48,11 @@ def local_parser():
     parser.add_argument("-dim", "--dim", help=msg,
                         default=2, type=int)
 
-    msg = "Number of points in time per trajectory. Default: 51"
+    msg = "Trajectory durations. Default: [1, 3, 10, 30, 100]"
     parser.add_argument("-Ts", "--Ts", nargs='+', help=msg,
                         default=[1, 3, 10, 30, 100], type=int)
 
-    msg = "Length of time steps. Default: 0.1"
+    msg = "Lengths of time steps. Default: [0.01, 0.05, 0.1, 0.5]"
     parser.add_argument("-dts", "--dts", nargs='+', help=msg,
                         default=[0.01, 0.05, 0.1, 0.5], type=float)
 
@@ -70,7 +74,7 @@ def local_parser():
 def parse_args():
     """
     Pass the command line arguments
-    (use 'python3 EM_diff_gamma_test.py --help' for a list of available
+    (use 'python3 MLE_singletraj_OUP.py --help' for a list of available
     arguments).
     """
     parser = local_parser()
@@ -221,7 +225,7 @@ def plot_MLEs(args, MLEs):
         res['T{}'.format(T)]['std'][nonsense] = None
 
 
-    #plot results in a 2 x 2 grid of subplots
+    # plot results in a 2 x 1 grid of subplots
     fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(3.9, 1.9),
                              tight_layout=True)
     axes = axes.flatten()

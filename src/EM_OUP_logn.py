@@ -1,13 +1,14 @@
-"""Using linear dirft, i.e. the OU model:
+"""Using linear drift, i.e. the OU model:
 
  dv = - gam v (v**2 - v_r^2) + \\sqrt(2 D) xi
+
+ with lognormal heterogeneity distribution.
 
 May 2025
 Jan Albrecht
 jan.albrecht@uni-potsdam.de
 """
 
-import sys
 import argparse
 import pickle
 import os.path
@@ -31,15 +32,15 @@ def get_x0_dxini(traj):
 
 
 def my_parser():
-    msg = """
+    msg = """Parsing arguments from command line.
             """
 
     parser = argparse.ArgumentParser(msg)
 
     msg = ("Seed for seed sequence. Default: " +
-           "199870257883725368881477209380744460042,")
+           "248767013210479189305031509310535398421,")
     parser.add_argument("-s", "--seed", help=msg,
-                        default=199870257883725368881477209380744460042,
+                        default=248767013210479189305031509310535398421,
                         type=int)
 
     msg = "Number of trajectories. Default: 100"
@@ -51,23 +52,24 @@ def my_parser():
     msg = "Length of time steps. Default: 0.01"
     parser.add_argument("-dt", "--dt", help=msg, default=0.01, type=float)
 
-    msg = ("")
+    msg = ("True mean of gamma parameter. Default: 2.4")
     parser.add_argument("-mug_true", "--mug_true", help=msg,
                         default=2.4, type=float)
 
-    msg = ("")
+    msg = ("True mean of diffusion coefficient. Default: 3.2")
     parser.add_argument("-muD_true", "--muD_true", help=msg,
                         default=3.2, type=float)
 
-    msg = ("")
+    msg = ("True variance of diffusion coefficient. Default: 2.7")
     parser.add_argument("-SigDD_true", "--SigDD_true", help=msg,
                         default=2.7, type=float)
 
-    msg = ("")
+    msg = ("True variance of gamma parameter. Default: 1.9")
     parser.add_argument("-Siggg_true", "--Siggg_true", help=msg,
                         default=1.9, type=float)
 
-    msg = ("")
+    msg = ("True covariance of gamma parameter and diffusion coefficent. "
+           + "Default: 1.2")
     parser.add_argument("-SiggD_true", "--SiggD_true", help=msg,
                         default=1.2, type=float)
 
@@ -75,7 +77,7 @@ def my_parser():
     parser.add_argument("-reg_exp", "--reg_exp", help=msg,
                         default=1.5, type=float)
 
-    msg = ("Shift of regularization function. Default: 1.0")
+    msg = ("Shift of regularization function. Default: 5.0")
     parser.add_argument("-reg_shift", "--reg_shift", help=msg,
                         default=5.0, type=float)
 
@@ -103,11 +105,11 @@ def my_parser():
     parser.add_argument("-nss", "--nss", help=msg,
                         default=10, type=int)
 
-    msg = "Flag for jitting. Default: False."
+    msg = "Flag for jitting. Default: True."
     parser.add_argument("-ji", "--jitit", help=msg,
                         default=1, type=int)
 
-    msg = "If true samples are saved. Default: False."
+    msg = "If true samples are saved. Default: True."
     parser.add_argument("-sm", "--sm", help=msg,
                         default=1, type=int)
 
@@ -125,7 +127,7 @@ def my_parser():
 def parse_args():
     """
     Pass the command line arguments
-    (use 'python3 EM_diff_gamma_test.py --help' for a list of available
+    (use 'python3 EM_OUP_logn.py --help' for a list of available
     arguments).
     """
 
@@ -135,6 +137,7 @@ def parse_args():
 
 
 def main(args):
+    # extract and print command line arguments
     seed = args.seed
     N = args.N
     nt = args.nt
@@ -324,7 +327,6 @@ def main(args):
 
     filepath_pkl = mt.secure_fp(pathbase + 'ns{}.pkl'.format(n_samples))
     filepath_txt = os.path.splitext(filepath_pkl)[0] + '.txt'
-    filepath_fig = os.path.splitext(filepath_pkl)[0]
 
     with open(filepath_pkl, 'wb') as f:
         pickle.dump(results, f)

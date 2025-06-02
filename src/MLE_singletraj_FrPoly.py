@@ -1,10 +1,14 @@
 """Maximum likelihood estimates of the parameters from single trajectory
 for fractional Polynomial model.
+
+    dv = - gam v |v|^(kap-1) + \\sqrt(2 D) xi
+
+Jan Albrecht
+jan.albrecht@uni-potsdam.de
 """
 
 
 import argparse
-import sys
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -37,11 +41,11 @@ def local_parser():
     parser.add_argument("-N", "--N", help=msg,
                         default=10, type=int)
 
-    msg = "Number of points in time per trajectory. Default: 51"
+    msg = "Trajectory durations. Default: [1, 3, 10, 30, 100]"
     parser.add_argument("-Ts", "--Ts", nargs='+', help=msg,
                         default=[1, 3, 10, 30, 100], type=int)
 
-    msg = "Length of time steps. Default: 0.1"
+    msg = "Lengths of time steps. Default: [0.01, 0.05, 0.1, 0.5]"
     parser.add_argument("-dts", "--dts", nargs='+', help=msg,
                         default=[0.01, 0.05, 0.1, 0.5], type=float)
 
@@ -67,7 +71,7 @@ def local_parser():
 def parse_args():
     """
     Pass the command line arguments
-    (use 'python3 EM_diff_gamma_test.py --help' for a list of available
+    (use 'python3 MLE_singletraj_FrPoly.py --help' for a list of available
     arguments).
     """
     parser = local_parser()
@@ -75,7 +79,8 @@ def parse_args():
 
 
 def create_data(dists, params, N, dt, nt, ss):
-    """Create trajectories from model. Dimension is fixed to 2.
+    """Create trajectories according to the model. Spatial dimension is
+    fixed to 2.
     """
     print("creating FrPoly dataset...")
     dim = 2
@@ -224,7 +229,7 @@ def plot_MLEs(args, MLEs):
     print(paramt)
 
 
-    #plot results in a 2 x 2 grid of subplots
+    # plot results in a 2 x 2 grid of subplots
     fig, axes = plt.subplots(nrows=2, ncols=2, figsize=(3.9, 3.9),
                              tight_layout=True)
     axes = axes.flatten()

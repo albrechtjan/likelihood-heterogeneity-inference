@@ -1,7 +1,8 @@
 """Calculation of expectation values using metropolis sampling.
 Uses numba for acceleration. Can only take jitted functions as input.
-Wraps and jits functions from met_sampling.
-
+Wraps and jits functions from met_sampling_fixedinput.
+Fixed input allows that a single precompilation can be used for different
+fixed inputs.
 
 March 2022
 Jan Albrecht
@@ -23,13 +24,16 @@ def samples_ND_met(N, logp, y, x_low, x_high, x0, dx_ini, met_param, seed=None):
     Step size is adjusted during thermalization phase.
 
     Args:
+        N:      int. Dimension of sample space
         logp:   function (N array of float) -> float. log of function
                 proportional to prob distr.
-        x_low:  N array of float. Lower bounderies of integration interval.
-        x_high: N array of float. Upper boundaries of integration interval.
+        y:      any. Fixed input for logp.
+        x_low:  N array of float. Lower bounderies of the integration interval.
+        x_high: N array of float. Upper boundaries of the integration interval.
         x0:     N array of float. Starting position.
         dx_ini: N array of float. First guess for step size.
         met_param:  dict. Paramters for metropolis algorithm.
+        seed:   int or SeedSequence. Seed for random number generator.
 
     Returns:
         samples:    met_param['n_samples'] x N  array of floats.

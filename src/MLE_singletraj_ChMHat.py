@@ -1,11 +1,15 @@
 """Maximum likelihood estimates of the parameters from single trajectory
 for Chiral Mexican Hat model.
-The resulting plots are in the paper.
+
+dV = - gam V (|V|**2 - vr**2) dt + om ((0,-1), (1,0)) V dt
+                                    + sqrt(2D) * dB(t)
+
+Jan Albrecht
+jan.albrecht@uni-potsdam.de
 """
 
 
 import argparse
-import parser
 import pickle
 
 import numpy as np
@@ -22,9 +26,10 @@ import tools.loglh_machinery as llm
 import tools.model_handler as mh
 import tools.misc_tools as mt
 
+
 def local_parser():
-    msg = """
-        """
+    msg = """Parsing arguments from command line.
+            """
 
     parser = argparse.ArgumentParser(msg)
 
@@ -38,11 +43,11 @@ def local_parser():
     parser.add_argument("-N", "--N", help=msg,
                         default=10, type=int)
 
-    msg = "Number of points in time per trajectory. Default: 51"
+    msg = "Trajectory durations. Default: [1, 3, 10, 30, 100]"
     parser.add_argument("-Ts", "--Ts", nargs='+', help=msg,
                         default=[1, 3, 10, 30, 100], type=int)
 
-    msg = "Length of time steps. Default: 0.1"
+    msg = "Lengths of time steps. Default: [0.01, 0.05, 0.1, 0.5]"
     parser.add_argument("-dts", "--dts", nargs='+', help=msg,
                         default=[0.01, 0.05, 0.1, 0.5], type=float)
 
@@ -72,7 +77,7 @@ def local_parser():
 def parse_args():
     """
     Pass the command line arguments
-    (use 'python3 EM_diff_gamma_test.py --help' for a list of available
+    (use 'python3 MLE_singletraj_ChMHat.py --help' for a list of available
     arguments).
     """
     parser = local_parser()
@@ -80,13 +85,13 @@ def parse_args():
 
 
 def create_data(dists, params, N, dt, nt, ss):
-    """Create trajectories from model
+    """Create trajectories according to model.
     """
     #
 
     intm_steps = max([100, int(dt / 0.0001)])
     print("creating ChMHat dataset...")
-    ds = cd.equitime_equilength_intChMHatF_data(dists, params, N, nt, dt,
+    ds = cd.equitime_equilength_intChMHat_data(dists, params, N, nt, dt,
                                                 ss=ss,
                                                 intm_steps=intm_steps)
 
@@ -210,8 +215,9 @@ def save_MLEs(rd, fnb, args, MLEs):
 
     Arguments:
          rd: str. Results directory
+         fnb: str. Base of filename without extension.
          args: Namespace. Arguments. Input parameters
-         MLEs: dict. Results
+         MLEs: Results Instance. Results
 
     """
 
@@ -329,7 +335,7 @@ def plot_MLEs(args, MLEs):
         res['T{}'.format(T)]['std'][nonsense] = None
 
 
-    #plot results in a 2 x 2 grid of subplots
+    # plot results in a 2 x 2 grid of subplots
     fig, axes = plt.subplots(nrows=2, ncols=2, figsize=(3.9, 3.9),
                              tight_layout=True)
     axes = axes.flatten()
@@ -360,7 +366,7 @@ def plot_MLEs(args, MLEs):
     return fig
 
 if __name__ == '__main__':
-    # get arguments
+    # parse and print command line arguments
     args = parse_args()
     print("Running with:")
     print(mt.pretty_dict(vars(args), leading_ind=2))

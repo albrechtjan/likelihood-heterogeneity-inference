@@ -38,6 +38,7 @@ def BM(stream, ts, x0=0):
 @njit
 def OUP_core(xs, dts, rands, gamma, D):
     """Core loop of OUP simulation.
+    Simulation is exact.
     """
     # iterate over time steps
     for i, dt in enumerate(dts):
@@ -51,6 +52,7 @@ def OUP(stream, gamma, D, ts, x0=0):
     """Simulates an Ornstein Uhlenbeck process which follows the SDE
     dX = -gamma X dt + sqrt(2D) dB(t)
     where B(t) is Brownian motion.
+    This simulation is exact.
     Args:
         stream: random number generator.
         gamma:  float. The gamma parameter of the SDE.
@@ -75,7 +77,9 @@ def OUP(stream, gamma, D, ts, x0=0):
 
 @njit
 def FrPolyM_IT_core(xs, dts, rands, gam, D, kap):
-    """Core loop of Fractional Polynomial model simulation
+    """Core loop of Fractional Polynomial model simulation.
+    This function uses Ito Taylor expansion to first order to simulate the
+    process.
     """
     for i, dt in enumerate(dts):
         xmod = np.sqrt(np.sum(xs[i]**2))
@@ -90,7 +94,8 @@ def FrPolyM_IT_core(xs, dts, rands, gam, D, kap):
 
 
 def FrPolyM_IT(stream, gam, D, ts, dim=2, kap=1, x0=None):
-    """Simulates a process according to the Squared model which has the SDE
+    """Simulates a process according to the Fractional Polynomial model which
+    has the SDE
     d vec(X) = -gam |vec(X)|**(kap - 1) vec(X) dt + sqrt{2D} *d vec(B(t)) .
     This method uses Ito Taylor expansion to first order to simulate the
     process.
@@ -109,7 +114,9 @@ def FrPolyM_IT(stream, gam, D, ts, dim=2, kap=1, x0=None):
 
 @njit
 def ChOUPM_IT_core(xs, dts, rands, gam, om, D):
-    """
+    """Core loop of Chiral Ornstein Uhlenbeck model simulation.
+    This function uses Ito Taylor expansion to first order to simulate the
+    process.
     """
     # create matrix
     Gam = np.array([[gam, om],
@@ -122,7 +129,11 @@ def ChOUPM_IT_core(xs, dts, rands, gam, om, D):
 
 
 def ChOUPM_IT(stream, gam, om, D, ts, x0=None):
-    """
+    """Simulates a process according to the Chiral Ornstein Uhlenbeck process
+    model which has the SDE
+    d vec X = - gam vec X dt + om ((0,-1), (1,0)) vec X dt + sqrt(2D) * d vec B(t).
+    This method uses Ito Taylor expansion to first order to simulate the
+    process.
     """
     # setup arrays
     dts = ts[1:] - ts[:-1]
@@ -138,7 +149,9 @@ def ChOUPM_IT(stream, gam, om, D, ts, x0=None):
 
 @njit
 def ChMHatM_IT_core(xs, dts, rands, gam, om, vr, D):
-    """
+    """Core loop of Chiral Mexican Hat model simulation.
+    This function uses Ito Taylor expansion to first order to simulate the
+    process.
     """
     # create matrix
     isz = np.array([[0, -1],
@@ -153,7 +166,12 @@ def ChMHatM_IT_core(xs, dts, rands, gam, om, vr, D):
 
 
 def ChMHatM_IT(stream, gam, om, vr, D, ts, x0=None):
-    """
+    """Simulates a process according to the Chiral Mexican Hat model which
+    has the SDE
+    d vec X = - gam vec X(X**2 - vr**2) dt + om ((0,-1), (1,0) vec X dt
+                                    + sqrt(2D) * d vec B(t).
+    This method uses Ito Taylor expansion to first order to simulate the
+    process.
     """
     # setup arrays
     dts = ts[1:] - ts[:-1]
@@ -169,7 +187,9 @@ def ChMHatM_IT(stream, gam, om, vr, D, ts, x0=None):
 
 @njit
 def MHatHO_IT_core(xs, vs, dts, rands, gam, vr, k, D):
-    """
+    """Core loop of the Mexican hat model in harmonic oscillator simulation.
+    This function uses Ito Taylor expansion to first order to simulate the
+    process
     """
     for i, dt in enumerate(dts):
         vmod = np.sqrt(np.sum(vs[i]**2))
@@ -182,7 +202,13 @@ def MHatHO_IT_core(xs, vs, dts, rands, gam, vr, k, D):
 
 
 def MHatHO_IT(stream, gam, vr, k, D, ts, v0=None, x0=None):
-    """
+    """Simulates a process according to the Mexican Hat model in a harmonic
+    oscillator which has the SDE
+    d vec X = vec V dt
+    d vec V = - gam vec V (V**2 - vr**2) dt - k vec X dt
+                                    + sqrt(2D) * d vec B(t).
+    In constrast to the other processes this function outputs two arrays,
+    one for the position and one for the velocity.
     """
     # setup arrays
     dts = ts[1:] - ts[:-1]
@@ -218,8 +244,8 @@ def int_num_core1D(dts, xs, vs_intm, intm_steps):
 @njit
 def int_num_coreND(dts, xs, vs_intm, intm_steps):
     """Jitted core loop of int_num algorithms. Integrates all intermediate
-    velocity steps to obtain coarse grained sequence of positions.
-    Works for multidimensional arrays of the form Nt x sd.
+    velocity steps to obtain a coarse grained sequence of positions.
+    Works for multidimensional arrays of the form Nt x dim.
 
     """
     for i, dt in enumerate(dts):
@@ -232,6 +258,7 @@ def int_num_coreND(dts, xs, vs_intm, intm_steps):
 @njit
 def OUP_int_core(xs, dts, rands, vs,  gamma, D):
     """Jitted core loop of integrated OUP simulation.
+    This is the exact solution of the integrated OUP process.
     """
     for i, dt in enumerate(dts):
         mu = (np.tanh(gamma * dt / 2) / gamma) * (vs[i] + vs[i+1])
@@ -243,8 +270,8 @@ def OUP_int_core(xs, dts, rands, vs,  gamma, D):
 
 
 def OUP_int(stream, gamma, D, ts, x0=0, v0=None):
-    """Simulates an integrated Ornstein Uhlenbeck process. This corresponds to
-    the position when the velocity is an OU process.
+    """Simulates an integrated Ornstein Uhlenbeck process exactly. This
+    corresponds to the position when the velocity is an OU process.
     If no initial velocity is given, it is drawn from the equilibrium
     distribution.
     Args:
@@ -313,44 +340,6 @@ def OUP_int_num(stream, gamma, D, ts, x0=0, v0=None, intm_steps=100):
     return xs
 
 
-def OUPD_int_num(stream, gamma, D, ts, omega=0, x0=0, v0=None, intm_steps=100):
-    """Simulates an integrated Ornstein Uhlenbeck process with drift
-    numerically using a stepwise scheme. The integrated OU process
-    corresponds to the position when the velocity is an OU process with drift.
-    If no initial velocity is given, it is drawn from the equilibrium
-    distribution.
-    Args:
-        stream: random number generator.
-        gamma:  float. The gamma parameter of the SDE.
-        D:      float. Diffusion.
-        ts:     array of float. The points in time at which to return process.
-        omega:  float.
-        x0:     float. Initial position.
-        v0:     float. Initial velocity.
-        intm_steps: int. Number of intermediate steps between the time steps.
-
-    Return:
-        xs:     array of floats. The simulated realization of the integrated
-                OUP.
-    """
-    # setup arrays
-    ts = ts.astype(float)
-    xs = np.zeros_like(ts)
-    xs[0] = x0
-    dts = ts[1:] - ts[:-1]
-    # setting up array of intm_steps equally spaced sub steps for each step
-    ts_intm = np.insert(np.cumsum(np.repeat(dts / intm_steps, intm_steps)),
-                        0, 0)
-    # draw initial velocity from equilibrium if it isn't given
-    if v0 is None:
-        v0 = stream.normal() * np.sqrt(D / gamma) + (omega / gamma)
-    # draw velocities at the given intermediate points in time
-    vs_intm = OUP(stream, gamma, D, ts_intm, v0) + (omega / gamma)
-    # calculate the positions by integrating the velocities
-    xs = int_num_core1D(dts, xs, vs_intm, intm_steps)
-    return xs
-
-
 def ChOUP_int_num(stream, gam, om, D, ts, x0=None,
                   v0=None, intm_steps=100):
     """Simulates the integrated process of the Chiral OUP model numerically
@@ -393,16 +382,16 @@ def ChOUP_int_num(stream, gam, om, D, ts, x0=None,
 
 
 def ChOUP_get_equi_v(stream, gam, om, D, maxt=100, Nt=int(1e6)):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+    """Get an equilibrium velocity from the Chiral OUP model.
+    The system is simulated for a time of maxt using Nt steps starting from the
+    origin.
     """
     vs = ChOUP_get_equi_v_all(stream, gam, om, D, maxt, Nt)
     return vs[-1]
 
 
 def ChOUP_get_equi_v_all(stream, gam, om, D, maxt=100, Nt=int(1e6)):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+    """
     """
     dim = 2
     v0 = np.zeros(dim)
@@ -454,8 +443,9 @@ def FrPoly_int_num(stream, gam, D, ts, dim=2, kap=1, x0=None,
 
 
 def FrPoly_get_equi_v(stream, gam, D, dim, kap, maxt=100, Nt=int(1e6)):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+    """Obtain an equilibrium velocity according to the Fractional Polynomial
+    model through forward simulation.
+    Model is simulated for maxt = 10 /gam with time steps of 0.001.
     """
     maxt = 10 * 1 / gam
     Nt = int(maxt / 0.001)
@@ -464,8 +454,10 @@ def FrPoly_get_equi_v(stream, gam, D, dim, kap, maxt=100, Nt=int(1e6)):
 
 
 def FrPoly_get_equi_v_all(stream, gam, D, dim, kap, maxt=100, Nt=int(1e6)):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+    """Simulate the Fractional Polynomial model forward to obtain equilibrium
+    velocity.
+    The system is simulated for a time of maxt using Nt steps starting from the
+    origin.
     """
     v0 = np.zeros(dim)
     ts = np.linspace(0, maxt, Nt)
@@ -518,9 +510,10 @@ def ChMHat_int_num(stream, gam, om, vr, D, ts, x0=None,
     return xs
 
 
-def ChMHat_get_equi_v(stream, gam, om, vr, D, maxt=100, Nt=int(1e6)):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+def ChMHat_get_equi_v(stream, gam, om, vr, D):
+    """Obtain an equilibrium velocity according to the Chiral Mexican hat
+    model through forward simulation.
+    Model is simulated for maxt = 20 /gam with time steps of 0.0001.
     """
     maxt = 20 * 1 / gam
     Nt = int(maxt / 0.0001)
@@ -529,8 +522,10 @@ def ChMHat_get_equi_v(stream, gam, om, vr, D, maxt=100, Nt=int(1e6)):
 
 
 def ChMHat_get_equi_v_all(stream, gam, om, vr, D, maxt=100, Nt=int(1e6)):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+    """Simulate the Chiral Mexican Hat model forward to obtain equilibrium
+    velocity.
+    The system is simulated for a time of maxt using Nt steps starting from the
+    origin.
     """
     dim = 2
     v0 = np.zeros(dim)
@@ -583,8 +578,9 @@ def MHatHO_int_num(stream, gam, vr, k,  D, ts, x0=None,
 
 
 def MHatHO_get_equi_xv(stream, gam, vr, k, D):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+    """Obtain an equilibrium velocity according to the Mexican hat
+    model in a harmonic oscillator through forward simulation.
+    Model is simulated for maxt = 20 /gam with time steps of 0.0001.
     """
     maxt = 20 * 1 / gam
     Nt = int(maxt / 0.0001)
@@ -593,8 +589,10 @@ def MHatHO_get_equi_xv(stream, gam, vr, k, D):
 
 
 def MHatHO_get_equi_v_all(stream, gam, vr, k, D, maxt=100, Nt=int(1e6)):
-    """TODO: find out proper values for how long and with which step width this
-    needs to run.
+    """Simulate the Chiral Mexican Hat model forward to obtain equilibrium
+    velocity.
+    The system is simulated for a time of maxt using Nt steps starting from the
+    origin.
     """
     dim = 2
     ts = np.linspace(0, maxt, Nt)
@@ -607,9 +605,12 @@ def MHatHO_get_equi_v_all(stream, gam, vr, k, D, maxt=100, Nt=int(1e6)):
 
 def equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj, ntimes,
                                 ts, dim, ds_name, created_by, ss):
-    """Simulates trajectories of an integrated OUP with gamma parameters and
-    diffusion constants chosen randomly from a given distribution.
+    """Simulates trajectories of an integrated OUP
+        dX = dV dt
+        dV = -gamma V dt + sqrt(2D) dB(t)
+    with gamma and D parameter chosen randomly from a given distribution.
     The default random generator from the np.random API is used.
+    Order of parameters is gam, D.
     The exact analytical solution for the integrate OUP is used.
 
     Args:
@@ -619,13 +620,13 @@ def equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj, ntimes,
                             generator.html#distributions
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ntimes:         .
+        ntimes:         int. Length of trajectories to be simulated.
         ts:             float. Time interval for recording of coordinates.
         dim:            int. Number of spatial dimensions.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
-        ss:             Seed Sequence for random number generator.
-                        If None, new seed sequence is generated.
+        ss:             SeedSequence for random number generator.
+                        If None, new SeedSequence is generated.
 
     Returns:
         ds:          dataset object from data_handler. The dataset containing
@@ -638,7 +639,7 @@ def equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj, ntimes,
     params_stream = np.random.default_rng(seeds[0])
     OUP_stream = np.random.default_rng(seeds[1])
 
-    # random diffusion data
+    # generate random parameters
     if P_dis_names[0] == 'multi_lognormal':
         dist_name = 'multivariate_normal'
         loggamsDs = getattr(params_stream, dist_name)(**P_dis_params[0],
@@ -680,8 +681,11 @@ def equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj, ntimes,
 
 def equilength_intChOUP_data_core(P_dis_names, P_dis_params, ntraj,
                                   ts, ds_name, created_by, ss, intm_steps):
-    """Simulates trajectories of an integrated Chiral OUP model with
-    parameters chosen randomly from a given distribution.
+    """Simulates trajectories of an integrated Chiral OUP model
+        dX = V dt
+        dV = - gam V dt + om ((0,-1), (1,0)) V dt + sqrt(2D) * dB(t)
+    with parameters chosen randomly from a given distribution.
+    Order of parameters is gam, om, D.
     The default random generator from the np.random API is used.
 
     Args:
@@ -694,8 +698,8 @@ def equilength_intChOUP_data_core(P_dis_names, P_dis_params, ntraj,
         ts:             float. Time interval for recording of coordinates.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
-        ss:             Seed Sequence for random number generator.
-                        If None, new seed sequence is generated.
+        ss:             SeedSequence for random number generator.
+                        If None, new SeedSequence is generated.
         intm_steps:     int. Number of intermediate steps for the numerical
                         integration.
 
@@ -711,7 +715,7 @@ def equilength_intChOUP_data_core(P_dis_names, P_dis_params, ntraj,
     params_stream = np.random.default_rng(seeds[0])
     ChOUP_stream = np.random.default_rng(seeds[1])
 
-    # random parameters
+    # generate random parameters
     gams = np.abs(getattr(params_stream, P_dis_names[0])(**P_dis_params[0],
                                                          size=ntraj))
     oms = np.abs(getattr(params_stream, P_dis_names[1])(**P_dis_params[1],
@@ -749,7 +753,10 @@ def equilength_intChOUP_data_core(P_dis_names, P_dis_params, ntraj,
 def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts,
                                    ds_name, created_by, dim, ss, intm_steps):
     """Simulates trajectories of an integrated fractional Polynomial model
+        dX = V dt
+        dV = -gam |V|**(kap - 1) V dt + sqrt(2D) * dB(t)
     with parameters chosen randomly from a given distribution.
+    Order of parameters is gam, kap, D.
     The default random generator from the np.random API is used.
 
     Args:
@@ -763,8 +770,8 @@ def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts,
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
         dim:            int. Number of spatial dimensions.
-        ss:             Seed Sequence for random number generator.
-                        If None, new seed sequence is generated.
+        ss:             SeedSequence for random number generator.
+                        If None, new SeedSequence is generated.
         intm_steps      int.
 
     Returns:
@@ -787,7 +794,7 @@ def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts,
     Ds = np.abs(getattr(params_stream, P_dis_names[2])(**P_dis_params[2],
                                                        size=ntraj))
 
-    # create trajectories
+    # generate random parameters
     traj_list = []
     for i in range(ntraj):
         print("creating trajectory {} of {}".format(i+1, ntraj), end='\r')
@@ -818,8 +825,12 @@ def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts,
 
 def equilength_intChMHat_data_core(P_dis_names, P_dis_params, ntraj,
                                     ts, ds_name, created_by, ss, intm_steps):
-    """Simulates trajectories of an integrated chiral Mexican Hat model with
-    parameters chosen randomly from a given distribution.
+    """Simulates trajectories of an integrated chiral Mexican Hat model
+        dX = V dt
+        dV = - gam V (|V|**2 - vr**2) dt + om ((0,-1), (1,0)) V dt
+                                    + sqrt(2D) * dB(t)
+    with parameters chosen randomly from a given distribution.
+    Order of parameters is gam, om, vr, D.
     The default random generator from the np.random API is used.
 
     Args:
@@ -832,8 +843,8 @@ def equilength_intChMHat_data_core(P_dis_names, P_dis_params, ntraj,
         ts:             float. Time interval for recording of coordinates.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
-        ss:             Seed Sequence for random number generator.
-                        If None, new seed sequence is generated.
+        ss:             SeedSequence for random number generator.
+                        If None, new SeedSequence is generated.
         intm_steps:     int. Number of intermediate steps for the numerical
                         integration.
 
@@ -848,7 +859,7 @@ def equilength_intChMHat_data_core(P_dis_names, P_dis_params, ntraj,
     params_stream = np.random.default_rng(seeds[0])
     MHat_stream = np.random.default_rng(seeds[1])
 
-    # random parameters
+    # generate random parameters
     gams = np.abs(getattr(params_stream, P_dis_names[0])(**P_dis_params[0],
                                                          size=ntraj))
     oms = getattr(params_stream, P_dis_names[1])(**P_dis_params[1],
@@ -893,7 +904,12 @@ def equilength_intChMHat_data_core(P_dis_names, P_dis_params, ntraj,
 def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
                                     ts, ds_name, created_by, ss, intm_steps):
     """Simulates trajectories of an integrated Mexican Hat model in a harmonic
-    oscillator with parameters chosen randomly from a given distribution.
+    oscillator
+        dX = V dt
+        d V = - gam V (|V|**2 - vr**2) dt - k X dt
+                                    + sqrt(2D) * dB(t)
+    with parameters chosen randomly from a given distribution.
+    Order of parameters is gam, vr, k, D.
     The default random generator from the np.random API is used.
 
     Args:
@@ -906,8 +922,8 @@ def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
         ts:             float. Time interval for recording of coordinates.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
-        ss:             Seed Sequence for random number generator.
-                        If None, new seed sequence is generated.
+        ss:             SeedSequence for random number generator.
+                        If None, new SeedSequence is generated.
         intm_steps:     int. Number of intermediate steps for the numerical
                         integration.
 
@@ -970,10 +986,13 @@ def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
 def equitime_equilength_intOUP_data(P_dis_names, P_dis_params, ntraj=10,
                                     ntimes=10, dt=1, dim=1, ss=None,
                                     intm_steps=0):
-    """Simulates trajectories of an integrated OUP after equdistant time
-    intervals with gamma parameters and diffusion constants chosen randomly
-    from a given distribution. The simulation of the integrated OUP process
-    ist exact.
+    """Simulates trajectories of equal length and with equidistant time
+    intervals according to an integrated OUP
+        dX = dV dt
+        dV = -gamma V dt + sqrt(2D) dB(t)
+    with gamma and D parameter chosen randomly from a given distribution.
+    The simulation of the integrated OUP process is exact.
+    Order of parameters gam, D.
     The default random generator from the np.random API is used.
 
     Args:
@@ -1007,10 +1026,14 @@ def equitime_equilength_intOUP_data(P_dis_names, P_dis_params, ntraj=10,
 
 def equilength_intOUP_data(ts, P_dis_names, P_dis_params, ntraj=10,
                            ntimes=10, dim=1, ss=None):
-    """Simulates trajectories of an integrated OUP at given points in time
-    with gamma parameters and diffusion constants chosen randomly
-    from a given distribution.
+    """Simulates trajectories of equal length according to an integrated
+    OUP
+        dX = dV dt
+        dV = -gamma V dt + sqrt(2D) dB(t)
+    with gamma and D parameter chosen randomly from a given distribution.
     The default random generator from the np.random API is used.
+    Order of parameters is gam, D.
+    The simulation of the integrated OUP process is exact.
 
     Args:
         ts:             float. Points in time at which data is recorded.
@@ -1042,11 +1065,11 @@ def equilength_intOUP_data(ts, P_dis_names, P_dis_params, ntraj=10,
 def equitime_equilength_intFrPoly_data(P_dis_names, P_dis_params, ntraj=10,
                                     ntimes=10, dt=1, dim=2,
                                     ss=None, intm_steps=10):
-    """Simulates trajectories of an integrated Squared model after equdistant
-    time intervals with gamma parameters and diffusion constants chosen
-    randomly from a given distribution.
-    Squared model:
-    dot{vec{v}} = -gamma v \vec{v}**(kappa - 1) + sqrt{2D}vec{xi}
+    """Simulates trajectories of equal length and with equidistant time
+    intervals according to the integrated Fractional Polynomial model
+        dX = V dt
+        dV = -gam |V|**(kap - 1) V dt + sqrt(2D) * dB(t)
+    with parameters chosen randomly from a given distribution.
     The default random generator from the np.random API is used.
     The parameters are in this order:
         * gamma
@@ -1086,12 +1109,12 @@ def equitime_equilength_intFrPoly_data(P_dis_names, P_dis_params, ntraj=10,
 
 def equitime_equilength_intChOUP_data(P_dis_names, P_dis_params, ntraj=10,
                                       ntimes=10, dt=1, ss=None, intm_steps=10):
-    """Simulates trajectories of an integrated chiral OUP model after
-    equdistant time intervals with parameters chosen randomly from a
-    given distribution.
-    chiral OUP model:
-        (d/dt) vec{v} = -[[gam, om], [-om, gam]] vec{v} + sqrt{2 D} vec{xi}
-
+    """Simulates trajectories of equal length and with equidistant time
+    intervals according to integrated chiral OUP model
+        dX = V dt
+        dV = - gam V dt + om ((0,-1), (1,0)) V dt + sqrt(2D) * dB(t)
+    with parameters chosen randomly from a given distribution.
+    Order of parameters is gam, om, D.
     This model is always two-dimensional
     The default random generator from the np.random API is used.
 
@@ -1127,11 +1150,12 @@ def equitime_equilength_intChOUP_data(P_dis_names, P_dis_params, ntraj=10,
 def equitime_equilength_intChMHat_data(P_dis_names, P_dis_params, ntraj=10,
                                         ntimes=10, dt=1, ss=None,
                                         intm_steps=10):
-    """Simulates trajectories of an integrated chiral mexican Hat model after
-    equdistant time intervals with parameters chosen randomly from a
-    given distribution.
-    chiral Mexican hat model:
-        (d/dt) vec{v} = - gam vec{v} (v**2 - v_r^2) -[[0, om], [-om, 0]] vec{v} + sqrt{2 D} vec{xi}
+    """Simulates trajectories of equal length and with equidistant time
+    intervals according to integrated chiral mexican Hat model
+        dX = V dt
+        dV = - gam V (|V|**2 - vr**2) dt + om ((0,-1), (1,0)) V dt
+                                    + sqrt(2D) * dB(t)
+    with parameters chosen randomly from a given distribution.
     This model is always two-dimensional.
     The default random generator from the np.random API is used.
     Parameter order for P_dis_names and P_dis_params is:
@@ -1173,11 +1197,13 @@ def equitime_equilength_intChMHat_data(P_dis_names, P_dis_params, ntraj=10,
 def equitime_equilength_intMHatHO_data(P_dis_names, P_dis_params, ntraj=10,
                                         ntimes=10, dt=1, ss=None,
                                         intm_steps=10):
-    """Simulates trajectories of an integrated chiral mexican Hat model after
-    equdistant time intervals with parameters chosen randomly from a
-    given distribution.
-    chiral Mexican hat model:
-        (d/dt) vec{v} = - gam vec{v} (v**2 - v_r^2) - k \vec{x} + sqrt{2 D} vec{xi}
+    """Simulates trajectories of equal length and with equidistant time
+    intervals according to integrated Mexican Hat model in a harmonic
+    oscillator
+        dX = V dt
+        d V = - gam V (|V|**2 - vr**2) dt - k X dt
+                                    + sqrt(2D) * dB(t)
+    with parameters chosen randomly from a given distribution.
     This model is always two-dimensional.
     The default random generator from the np.random API is used.
     Parameter order for P_dis_names and P_dis_params is:

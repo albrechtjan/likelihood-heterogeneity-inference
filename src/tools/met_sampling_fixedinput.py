@@ -1,8 +1,7 @@
-"""Calculation of expectation values using metropolis sampling.
-# TODO: Make stream the input instead of random numbers.
-# TODO: More different sampling schemes
-# TODO: Sampling in higher dimension (e.g. Gibbs)
-
+"""Creating samples from a log pdf using a Metropolis Monte Carlo algorithm.
+Besides its main argument x, the log pdf additionally accepts a fixed input y.
+A thermalization period is implemented.
+For higher dimensional distributions Gibbs sampling is used.
 
 January 2022
 Jan Albrecht
@@ -131,7 +130,7 @@ def samples_ND_met_core(MCstep, logp, xlow, xhigh, x, y, dx, n_samples,
     """Core function for MC sampling. Works with N dimensional spaces with N>1.
 
     Args:
-        MC tep: function that implements the MC step.
+        MCstep: function that implements the MC step.
         logp:   function (N array of float) -> float. log of function
                 proportional to prob distr.
         xlow:   N array of float. Lower ends of interval.
@@ -175,7 +174,8 @@ def samples_met_full(MCstepf, thermf, samplef, dim, logp, y, xlow, xhigh, x0,
         MCstepf:function that implements the MC step.
         thermf:   function that implements the thermalization.
         samplef:   function that implements the sampling.
-        logp:   function float -> float. log of function
+        dim:    dimension of input for logp.
+        logp:   function dim array of float -> float. log of function
                 proportional to prob distr.
         y:      array. Additional fixed input.
         xlow:  float. Lower boundary of integration interval.
@@ -183,6 +183,7 @@ def samples_met_full(MCstepf, thermf, samplef, dim, logp, y, xlow, xhigh, x0,
         x0:     float. Starting position.
         dx_ini: float. First guess for step size.
         met_param: dict. Paramters for metropolis algorithm.
+        seed: int or SeedSequence. Seed for random number generator.
 
     Returns:
         samples: met_param['n_samples'] array of floats. Samples drawn from p.
@@ -242,6 +243,7 @@ def samples_ND_met(N, logp, y, xlow, xhigh, x0, dx_ini, met_param, seed=None):
         x0:     N array of float. Starting position.
         dx_ini: N array of float. First guess for step size.
         met_param:  dict. Paramters for metropolis algorithm.
+        seed: int or SeedSequence. Seed for random number generator.
 
     Returns:
         samples:    met_param['n_samples'] x N  array of floats.

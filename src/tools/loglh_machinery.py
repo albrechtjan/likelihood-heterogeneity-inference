@@ -1,6 +1,5 @@
 """Machinery for likelihood calculation using the transformed Gauss
-approximation from
-
+approximation.
 
 Jan Albrecht
 jan.albrecht@uni-potsdam.de
@@ -178,7 +177,8 @@ def logjacdet_ChMHat(Vabs, tau, param):
 
 @njit
 def llh_ChMHat_trGau_core(dr, dt, param):
-    """transformed Gaussian.
+    """Log-likelihood calculation with transformed Gaussian method for
+    Chiral Mexican hat model.
     The pdf for the first dV is approximated by the pdf for the first dv.
     This function works for 2 spatial dimensions.
     """
@@ -206,7 +206,11 @@ def llh_ChMHat_trGau_core(dr, dt, param):
 ## Mexican Hat ################################################################
 @njit
 def llh_MHat_trGau_core(dr, dt, param):
-    """This function is valid for 2 spatial dimensions."""
+    """"Log-likelihood calculation with transformed Gaussian method for
+    Mexican hat model.
+    The pdf for the first dV is approximated by the pdf for the first dv.
+    This function works for 2 spatial dimensions."""
+    # model is equivalent to ChMHat with om set to 0
     gam, vr, D = param
     om = 0
     param_ChMhat = [gam, om, vr, D]
@@ -241,7 +245,8 @@ def logjacdet_OUP(Vs, tau, param):
 
 @njit
 def llh_OUP_trGau_core(dr, dt, param):
-    """transformed Gaussian.
+    """Log-likelihood calculation with transformed Gaussian method for
+    OUP model.
     The pdf for the first dV is approximated by the pdf for the first dv.
     This function works for 1D and 2D.
     """
@@ -300,7 +305,10 @@ def logjacdet_FrPoly(Vabs, tau, param):
 
 @njit
 def llh_FrPoly_trGau_core(dr, dt, param):
-    """fractional polynomial
+    """Log-likelihood calculation with transformed Gaussian method for
+    fractional polynomial model.
+    The pdf for the first dV is approximated by the pdf for the first dv.
+    This function works for 2D.
     """
     gam, kap, D = param
     Vs = (dr.T / dt).T

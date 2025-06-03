@@ -1,3 +1,72 @@
-This is a minimal version of LikelihoodHeterogeneity that is supposed
-to be a clean version of the code to be published or at least be made 
-available on demand.
+Python implementation of the likelihood approximation for second-order SDEs and 
+heterogeneity inference approach presented in Albrecht, Opper, Großmann: 
+_"Inferring Parameter Distributions in Heterogeneous Motile Particle Ensembles: 
+A Likelihood Approach for Second Order Langevin Models"_.
+
+The likelihood approximation is designed for SDE models of the form 
+$$
+\ddot{\vec{x}}(t) =\dot{\vec{v}}(t) = \vec{f}(\vec{v}(t), \vec{\eta}_f) + \sqrt{2\, D} \,\vec{\xi}(t)\,.
+$$
+where the position $\vec{x}$ is observed deiscretely at equidistant points in time. 
+Given a dataset of trajectories, the heterogeneity inference algorithm estimates the heterogeneity parameters 
+$\vec{\theta}$ of a given heterogeneity distribution
+$$
+(\vec{\eta}_f, D) \sim p(\cdot|\vec{\theta}^*)\,.
+$$
+
+
+## Usage
+Create and activate a conda environment using the provided `environment.yml` 
+file:
+```
+conda env create -f environment.yml
+conda activate HetInf_env
+```
+
+### Transformed Gaussian method
+Implementations of the transformed Gaussian method for the four models presented 
+in the paper and its supplement can be found in `tools/loglh_machinery.py` as
+ * OUP model -> `llh_OUP_trGau_core`
+ * Chiral Mexican Hat model -> `llh_ChMHat_trGau_core`
+ * Mexican Hat model -> `llh_MHat_trGau_core`
+ * Fractional Polynomial model -> `llh_FrPoly_trGau_core` .
+
+For these models scripts are provided, that show the performance of the likelihood 
+approximation in the style of Fig.2 . They can be run with
+```
+python MLE_singletraj_ChMHat.py
+python MLE_singletraj_FrPoly.py
+python MLE_singletraj_OUP.py
+```
+For a list of command line arguments for each of the scripts 
+run `python MLE_singletraj_[].py --help`.
+
+Further models can be added to the `loglh_machinery.py` analogous to the ones 
+already provided. To do so, 
+* a drift function
+* an approximation to the stationary distribution and
+* the Jacobian of the drift function
+
+need to be defined. 
+
+### Heterogeneity Inference
+The EM algorithm with importance sampling for heterogeneity estimation 
+as described in the paper is implemented in `tools/EM_algo.py` as `EM_IS()`.
+See the doc-string for required inputs.
+
+For the three models in the paper and supplement there are dedicated scripts, 
+which run the method on synthetic data that is created on the fly. 
+They are
+* Mexican hat model with triple $\Gamma$-distribution heterogeneity:
+```
+python EM_MHat_ga3.py
+```
+* Fractional Polynomial model with triple $\Gamma$-distribution heterogeneity:
+```
+python EM_FrPoly_ga3.py
+```
+* Ornstein-Uhlenbeck process model with correlated log-normal heterogeneity:
+```
+python EM_OUP_logn.py
+```
+Run `EM_python [].py --help` to see a list of command line arguments. 

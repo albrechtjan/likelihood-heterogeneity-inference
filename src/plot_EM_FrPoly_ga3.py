@@ -5,7 +5,7 @@ Jan Albrecht
 jan.albrecht@uni-potsdam.de
 """
 
-import sys
+
 import numpy as np
 import os.path
 from deepdiff import DeepDiff

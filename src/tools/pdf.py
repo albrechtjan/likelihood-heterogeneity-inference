@@ -11,6 +11,32 @@ import numpy as np
 from scipy import special
 
 
+def normal(x, param):
+    """Normal prob density func.
+    param:
+        [0]: mu: the mean.
+        [1]: sigma: the standard deviation.
+    """
+    mu = param[0]
+    sigma = param[1]
+    prefactor = 1 / np.sqrt(2 * np.pi * sigma**2)
+    exponent = -(x - mu)**2 / (2 * sigma**2)
+    return prefactor * np.exp(exponent)
+
+
+def normal_log(x, param):
+    """Logarithm of the normal prob density func without constant terms.
+    param:
+        [0]: mu: the mean.
+        [1]: sigma: the standard deviation.
+    """
+    mu = param[0]
+    sigma = param[1]
+    num = (x - mu)**2
+    den = 2 * sigma**2
+    pref = 0.5 * np.log(2 * np.pi * sigma**2)
+    return -pref - num / den
+
 def gamma(x, param):
     """
     param:

@@ -23,6 +23,8 @@ conda env create -f environment.yml
 conda activate HetInf_env
 ```
 
+All scripts below need to be run from the `src` folder. 
+
 ### Transformed Gaussian method
 Implementations of the transformed Gaussian method for the four models presented 
 in the paper and its supplement can be found in `tools/loglh_machinery.py` as
@@ -70,3 +72,13 @@ python EM_FrPoly_ga3.py
 python EM_OUP_logn.py
 ```
 Run `EM_python [].py --help` to see a list of command line arguments. 
+
+
+### Plotting
+The additional plot scripts can be used to create the comparison plots as 
+well as the asymptotic normality which are presented in the paper. For these
+the required parameter combinations need to be calculated first. 
+
+The `entropies.dat` file provides a list of seeds. The realizations shown in 
+the paper are created using the seeds in this list.
+

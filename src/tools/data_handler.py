@@ -7,7 +7,6 @@ jan.albrecht@uni-potsdam.de
 """
 
 import numpy as np
-from numba import njit
 
 from . import misc_tools as mt
 

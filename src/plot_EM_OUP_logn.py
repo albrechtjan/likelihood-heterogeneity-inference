@@ -5,7 +5,6 @@ Jan Albrecht
 jan.albrecht@uni-potsdam.de
 """
 
-import sys
 import numpy as np
 import os.path
 from deepdiff import DeepDiff
@@ -15,6 +14,7 @@ from EM_OUP_logn import my_parser
 
 import tools.misc_tools as mt
 import tools.plot_tools as pt
+
 
 def parse_args_nt_dep():
     """

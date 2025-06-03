@@ -11,10 +11,8 @@ import pickle
 import sys
 import numpy as np
 import matplotlib.pyplot as plt
-import tempfile
 
 from deepdiff import DeepDiff
-from sympy.physics.quantum.density import entropy
 
 import tools.EM_algo as EM
 import tools.model_handler as mh

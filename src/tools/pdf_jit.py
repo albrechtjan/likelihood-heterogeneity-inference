@@ -11,6 +11,8 @@ from numba import njit
 from . import pdf as pdf
 
 
+normal = njit(pdf.normal)
+normal_log = njit(pdf.normal_log)
 gamma = njit(pdf.gamma)
 gamma_log = njit(pdf.gamma_log)
 exponential = njit(pdf.exponential)

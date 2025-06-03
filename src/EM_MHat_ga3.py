@@ -46,11 +46,11 @@ def my_parser():
     msg = "Number of trajectories. Default: 100"
     parser.add_argument("-N", "--N", help=msg, default=100, type=int)
 
-    msg = "Number of points in time per trajectory. Default: 51"
-    parser.add_argument("-nt", "--nt", help=msg, default=51, type=int)
+    msg = "Number of points in time per trajectory. Default: 101"
+    parser.add_argument("-nt", "--nt", help=msg, default=101, type=int)
 
-    msg = "Length of time steps. Default: 0.1"
-    parser.add_argument("-dt", "--dt", help=msg, default=0.1, type=float)
+    msg = "Length of time steps. Default: 0.01"
+    parser.add_argument("-dt", "--dt", help=msg, default=0.01, type=float)
 
     msg = ("True alpha parameter of Gamma distribution for gamma parameter. "
            + "Default = 5.5")
@@ -106,9 +106,9 @@ def my_parser():
     parser.add_argument("-nsth", "--nsth", help=msg,
                         default=2, type=int)
 
-    msg = "Number of samples. Default: 10000"
+    msg = "Number of samples. Default: 1000"
     parser.add_argument("-ns", "--ns", help=msg,
-                        default=10000, type=int)
+                        default=1000, type=int)
 
     msg = "Number of sample sub steps. Default: 10"
     parser.add_argument("-nss", "--nss", help=msg,

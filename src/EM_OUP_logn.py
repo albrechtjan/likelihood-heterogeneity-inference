@@ -109,7 +109,7 @@ def my_parser():
     parser.add_argument("-ji", "--jitit", help=msg,
                         default=1, type=int)
 
-    msg = "If true samples are saved. Default: True."
+    msg = "If True, samples are saved. Default: True."
     parser.add_argument("-sm", "--sm", help=msg,
                         default=1, type=int)
 

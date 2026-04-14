@@ -71,6 +71,7 @@ class Model:
         if self.mm is not None:
             raise Exception("Motility model is being set to {} from {}.".format(
                     name, self.hm.f_name))
+        self.nparam = nparam
         self.mm = MotilityModel(nparam, llh_core, name)
 
     # methods for setting parameter distribution.

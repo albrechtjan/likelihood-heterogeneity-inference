@@ -621,7 +621,8 @@ def equilength_intOUP_data_core(P_dis_names, P_dis_params, ntraj, ntimes,
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
         ntimes:         int. Length of trajectories to be simulated.
-        ts:             float. Time interval for recording of coordinates.
+        ts:             array of float. Time points at which to simulate
+                        trajectory.
         dim:            int. Number of spatial dimensions.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
@@ -695,7 +696,8 @@ def equilength_intChOUP_data_core(P_dis_names, P_dis_params, ntraj,
                             generator.html#distributions
         P_dis_params:   dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ts:             float. Time interval for recording of coordinates.
+        ts:             array of float. Time points at which to simulate
+                        trajectory.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
         ss:             SeedSequence for random number generator.
@@ -766,7 +768,8 @@ def equilength_intFrPoly_data_core(P_dis_names, P_dis_params, ntraj, ts,
                             generator.html#distributions
         P_dis_params:   dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ts:             float. Time interval for recording of coordinates.
+        ts:             array of float. Time points at which to simulate
+                        trajectory.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
         dim:            int. Number of spatial dimensions.
@@ -840,7 +843,8 @@ def equilength_intChMHat_data_core(P_dis_names, P_dis_params, ntraj,
                             generator.html#distributions
         P_dis_params:   dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ts:             float. Time interval for recording of coordinates.
+        ts:             array of float. Time points at which to simulate
+                        trajectory.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
         ss:             SeedSequence for random number generator.
@@ -919,7 +923,8 @@ def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
                             generator.html#distributions
         P_dis_params:   dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ts:             float. Time interval for recording of coordinates.
+        ts:             array of float. Time points at which to simulate
+                        trajectory.
         ds_name:        str. Name of dataset.
         created_by:     str. Name of the higher function that created the set.
         ss:             SeedSequence for random number generator.
@@ -980,6 +985,76 @@ def equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
     return ds
 
 
+def equilength_ABP_data_core(P_dis_names, P_dis_params, ntraj,
+                             ts, ds_name, created_by, ss, intm_steps):
+    """Simulates trajectories of an integrated ABP
+        X = V dt
+        V = v0 * e_v[phi]
+        d phi = sqrt(2 D_phi) dB(t)
+    with parameters chosen randomly from a given distribution.
+    Order of parameters is v0, Dphi.
+    The default random generator from the np.random API is used.
+
+    Args:
+        P_dis_names:    list of str. Name of distributions from which
+                        parameters are drawn. For list see:
+                        https://numpy.org/doc/stable/reference/random/
+                            generator.html#distributions
+        P_dis_params:   dict. Paramters for the above distributions.
+        ntraj:          int. Number of trajectories to be simulated.
+        ts:             array of float. Time points at which to simulate
+                        trajectory.
+        ds_name:        str. Name of dataset.
+        created_by:     str. Name of the higher function that created the set.
+        ss:             SeedSequence for random number generator.
+                        If None, new SeedSequence is generated.
+        intm_steps:     int. Number of intermediate steps for the numerical
+                        integration.
+
+    Returns:
+        ds:          dataset object from data_handler. The dataset containing
+                         the trajectories.
+    """
+    # seeding
+    if ss is None:
+        ss = np.random.SeedSequence()
+    seeds = ss.spawn(2)
+    params_stream = np.random.default_rng(seeds[0])
+    ABP_stream = np.random.default_rng(seeds[1])
+
+    # random parameters
+    v0s = np.abs(getattr(params_stream, P_dis_names[0])(**P_dis_params[0],
+                                                        size=ntraj))
+    Dphis = np.abs(getattr(params_stream, P_dis_names[1])(**P_dis_params[1],
+                                                           size=ntraj))
+
+    # create trajectories
+    traj_list = []
+    for i in range(ntraj):
+        print("creating trajectory {} of {}".format(i+1, ntraj), end='\r')
+        v0 = v0s[i]
+        Dphi = Dphis[i]
+        # create individual trajectory
+        xs = ABP_num(ABP_stream, v0, Dphi, ts, intm_steps=intm_steps)
+        traj_list.append(dh.Trajectory(ts, xs, {'v0':v0, 'Dphi':Dphi}))
+    print('')
+
+    # include metadata
+    metadata_dict = dict(
+        data_type='synthetic',
+        created_by=created_by,
+        SeedSequence=ss.state,
+        P_dis_names=P_dis_names,
+        P_dis_params=P_dis_params,
+        dim=2,
+        ntraj=ntraj,
+        ts=ts,
+        intm_steps=intm_steps,
+        ds_name=ds_name)
+
+    ds = dh.DataSet(traj_list, metadata_dict)
+    return ds
+
 
 ###############################################################################
 # high level functions creating data sets #####################################
@@ -1002,7 +1077,8 @@ def equitime_equilength_intOUP_data(P_dis_names, P_dis_params, ntraj=10,
                             generator.html#distributions
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ntimes:         int. Number of times for which to record coordinates.
+        ntimes:         int. Number of time points for which to record
+                        coordinates.
         dt:             float. Time interval for recording of coordinates.
         dim:            int. Number of spatial dimensions.
         ss:             Seed Sequence for random number generator.
@@ -1043,7 +1119,8 @@ def equilength_intOUP_data(ts, P_dis_names, P_dis_params, ntraj=10,
                             generator.html#distributions
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ntimes:         int. Number of times for which to record coordinates.
+        ntimes:         int. Number of time points for which to record
+                        coordinates.
         dim:            int. Number of spatial dimensions.
         ss:             Seed Sequence for random number generator.
                         If None, new seed sequence is generated.
@@ -1083,7 +1160,8 @@ def equitime_equilength_intFrPoly_data(P_dis_names, P_dis_params, ntraj=10,
                             generator.html#distributions
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ntimes:         int. Number of times for which to record coordinates.
+        ntimes:         int. Number of time points for which to record
+                        coordinates.
         dt:             float. Time interval for recording of coordinates.
         dim:            int. Number of spatial dimensions.
         ss:             Seed Sequence for random number generator.
@@ -1125,7 +1203,8 @@ def equitime_equilength_intChOUP_data(P_dis_names, P_dis_params, ntraj=10,
                             generator.html#distributions
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ntimes:         int. Number of times for which to record coordinates.
+        ntimes:         int. Number of time points for which to record
+                        coordinates.
         dt:             float. Time interval for recording of coordinates.
         ss:             Seed Sequence for random number generator.
                         If None, new seed sequegamnce is generated.
@@ -1171,7 +1250,8 @@ def equitime_equilength_intChMHat_data(P_dis_names, P_dis_params, ntraj=10,
                             generator.html#distributions
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ntimes:         int. Number of times for which to record coordinates.
+        ntimes:         int. Number of time points for which to record
+                        coordinates.
         dt:             float. Time interval for recording of coordinates.
         ss:             Seed Sequence for random number generator.
                         If None, new seed sequegamnce is generated.
@@ -1218,7 +1298,8 @@ def equitime_equilength_intMHatHO_data(P_dis_names, P_dis_params, ntraj=10,
                             generator.html#distributions
         P_dis_params:    dict. Paramters for the above distributions.
         ntraj:          int. Number of trajectories to be simulated.
-        ntimes:         int. Number of times for which to record coordinates.
+        ntimes:         int. Number of time points for which to record
+                        coordinates.
         dt:             float. Time interval for recording of coordinates.
         ss:             Seed Sequence for random number generator.
                         If None, new seed sequegamnce is generated.
@@ -1229,13 +1310,54 @@ def equitime_equilength_intMHatHO_data(P_dis_names, P_dis_params, ntraj=10,
         ds:          dataset object from data_handler. The dataset containing
                          the trajectories.
     """
-    # points in time
     ts = np.arange(ntimes) * dt
     ds_name = 'eeChMHatNt{}dt{}'.format(ntimes, dt)
     created_by = 'equitime_equilength_intMHatHO_data'
-    # seeding
     ds = equilength_intMHatHO_data_core(P_dis_names, P_dis_params, ntraj,
                                          ts, ds_name, created_by, ss,
                                          intm_steps)
 
     return ds
+
+
+def equitime_equilength_ABP_data(P_dis_names, P_dis_params, ntraj=10,
+                                 ntimes=10, dt=1, ss=None,
+                                 intm_steps=10):
+    """Simulates trajectories of equal length and with equidistant time
+    intervals according to the active Brownian particle model
+        dX = V dt
+        V = v0 * e_v[phi]
+        d phi = sqrt(2 D_phi) dB(t)
+    with parameters chosen randomly from a given distribution.
+    This model is always two-dimensional.
+    The default random generator form the np.random API is used.
+    Parameter order for P_dis_names and P_dis_params is:
+        [0]: v0
+        [1]: Dphi
+
+    Args:
+        P_dis_names:    list of str. Name of distributions from which
+                        parameters are drawn. For list see:
+                        https://numpy.org/doc/stable/reference/random/
+                            generator.html#distributions
+        P_dis_params:    dict. Paramters for the above distributions.
+        ntraj:          int. Number of trajectories to be simulated.
+        ntimes:         int. Number of time points for which to record
+                        coordinates.
+        dt:             float. Time interval for recording of coordinates.
+        ss:             Seed Sequence for random number generator.
+                        If None, new seed sequegamnce is generated.
+        intm_steps:     int. Number of intermediate steps for the numerical
+                        integration.
+
+    Returns:
+        ds:          dataset object from data_handler. The dataset containing
+                         the trajectories.
+    """
+    ts = np.arange(ntimes) * dt
+    ds_name = 'eeABPNT{}dt{}'.format(ntimes, dt)
+    created_by = 'equitime_equilength_ABP_data'
+    ds = equilength_ABP_data_core(P_dis_names, P_dis_params, ntraj,
+                                  ts, ds_name, created_by, ss,
+                                  intm_steps)
+

@@ -118,7 +118,8 @@ def my_parser():
     parser.add_argument("-ji", "--jitit", help=msg,
                         default=1, type=int)
 
-    msg = "Flag for saving samples. If true samples are saved. Default: True."
+    msg = ("Flag for saving samples. If True (i.e. 1), samples are saved. "
+           "Default: 1.")
     parser.add_argument("-sm", "--sm", help=msg,
                         default=1, type=int)
 

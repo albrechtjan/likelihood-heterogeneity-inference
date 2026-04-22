@@ -2,14 +2,18 @@ Python implementation of the likelihood approximation for second-order SDEs and
 heterogeneity inference approach presented in Albrecht, Opper, Großmann: 
 _"Inferring Parameter Distributions in Heterogeneous Motile Particle Ensembles: 
 A Likelihood Approach for Second Order Langevin Models"_.
+This is a copy of the repo located at Uni Potsdams Git.UP: https://gitup.uni-potsdam.de/Biological_Physics_Group/likelihood-heterogeneity-inference
 
 The likelihood approximation is designed for SDE models of the form 
+
 $$
 \ddot{\vec{x}}(t) =\dot{\vec{v}}(t) = \vec{f}(\vec{v}(t), \vec{\eta}_f) + \sqrt{2\, D} \,\vec{\xi}(t)\,.
 $$
+
 where the position $\vec{x}$ is observed deiscretely at equidistant points in time. 
 Given a dataset of trajectories, the heterogeneity inference algorithm estimates the heterogeneity parameters 
 $\vec{\theta}$ of a given heterogeneity distribution
+
 $$
 (\vec{\eta}_f, D) \sim p(\cdot|\vec{\theta}^*)\,.
 $$

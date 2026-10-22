@@ -7,15 +7,15 @@ This is a copy of the repo located at Uni Potsdams Git.UP: https://gitup.uni-pot
 The likelihood approximation is designed for SDE models of the form 
 
 $$
-\ddot{\vec{x}}(t) =\dot{\vec{v}}(t) = \vec{f}(\vec{v}(t), \vec{\eta}_f) + \sqrt{2\, D} \,\vec{\xi}(t)\,.
+\ddot{\boldsymbol{x}}(t) =\dot{\boldsymbol{v}}(t) = \boldsymbol{f}(\boldsymbol{v}(t), \boldsymbol{\eta}_f) + \sqrt{2  D} \boldsymbol{\xi}(t).
 $$
 
-where the position $\vec{x}$ is observed deiscretely at equidistant points in time. 
+where the position $\boldsymbol{x}$ is observed discretely at equidistant points in time. 
 Given a dataset of trajectories, the heterogeneity inference algorithm estimates the heterogeneity parameters 
-$\vec{\theta}$ of a given heterogeneity distribution
+$\boldsymbol{\theta}$ of a given heterogeneity distribution
 
 $$
-(\vec{\eta}_f, D) \sim p(\cdot|\vec{\theta}^*)\,.
+(\boldsymbol{\eta}_f, D) \sim p(\cdot|\boldsymbol{\theta}^*)\,.
 $$
 
 
